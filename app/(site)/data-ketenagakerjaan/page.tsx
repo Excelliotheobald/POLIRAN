@@ -4,31 +4,31 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 
 const summary = [
-  { icon: "groups", value: "20.220", unit: "Jiwa", label: "Total Terdata" },
-  { icon: "work_history", value: "14.800", unit: "Jiwa", label: "Berhasil Bekerja" },
-  { icon: "trending_up", value: "73,2%", unit: "", label: "Tingkat Penyerapan" },
-  { icon: "speed", value: "18", unit: "Hari", label: "Rerata Waktu Salur" },
+  { icon: "groups", value: "0", unit: "Jiwa", label: "Total Terdata" },
+  { icon: "work_history", value: "0", unit: "Jiwa", label: "Berhasil Bekerja" },
+  { icon: "trending_up", value: "0%", unit: "", label: "Tingkat Penyerapan" },
+  { icon: "speed", value: "0", unit: "Hari", label: "Rerata Waktu Salur" },
 ];
 
 const areas = [
-  { name: "Polsek Gambir", total: "3.120", employed: "2.410", rate: "77,2%" },
-  { name: "Polsek Senen", total: "2.850", employed: "2.140", rate: "75,1%" },
-  { name: "Polsek Kemayoran", total: "3.600", employed: "2.590", rate: "71,9%" },
-  { name: "Polsek Sawah Besar", total: "2.410", employed: "1.780", rate: "73,8%" },
-  { name: "Polsek Menteng & Lainnya", total: "8.240", employed: "5.880", rate: "71,3%" },
+  { name: "Polsek Gambir", total: "0", employed: "0", rate: "0%" },
+  { name: "Polsek Senen", total: "0", employed: "0", rate: "0%" },
+  { name: "Polsek Kemayoran", total: "0", employed: "0", rate: "0%" },
+  { name: "Polsek Sawah Besar", total: "0", employed: "0", rate: "0%" },
+  { name: "Polsek Menteng & Lainnya", total: "0", employed: "0", rate: "0%" },
 ];
 
 const industries = [
-  { icon: "precision_manufacturing", name: "Manufaktur & Logistik", rate: 38, total: "5.624", color: "bg-primary" },
-  { icon: "computer", name: "IT & Administrasi", rate: 24, total: "3.552", color: "bg-amber-400" },
-  { icon: "shield_person", name: "Keamanan Gada Pratama", rate: 20, total: "2.960", color: "bg-[#132238]" },
-  { icon: "storefront", name: "F&B & Ritel Modern", rate: 18, total: "2.664", color: "bg-slate-400" },
+  { icon: "precision_manufacturing", name: "Manufaktur & Logistik", rate: 0, total: "0", color: "bg-primary" },
+  { icon: "computer", name: "IT & Administrasi", rate: 0, total: "0", color: "bg-amber-400" },
+  { icon: "shield_person", name: "Keamanan Gada Pratama", rate: 0, total: "0", color: "bg-[#132238]" },
+  { icon: "storefront", name: "F&B & Ritel Modern", rate: 0, total: "0", color: "bg-slate-400" },
 ];
 
 const chartData = {
   months: ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt"],
-  employment: [42, 48, 52, 56, 60, 64, 67, 70, 72, 73.2],
-  seekers: [85, 78, 72, 68, 62, 58, 54, 50, 47, 45],
+  employment: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  seekers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 
 function Icon({ name, className = "", "aria-label": ariaLabel, style }: { name: string; className?: string; "aria-label"?: string; style?: React.CSSProperties }) {
@@ -42,19 +42,19 @@ function Icon({ name, className = "", "aria-label": ariaLabel, style }: { name: 
     sync: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9A7 7 0 0 1 17 6l3 6M4 12l3 6a7 7 0 0 0 11.5-3" /></>,
     verified_user: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path d="m9 12 2 2 4-4" /></>,
     query_stats: <><path d="M3 3v18h18M7 14l4-4 4 3 6-7" /><circle cx="19" cy="6" r="2" /></>,
-    calendar_month: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
+    calendar_month: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
     verified: <><path d="m12 3 2.3 1.4 2.7.2 1.1 2.5 2 1.8-.6 2.7.6 2.7-2 1.8-1.1 2.5-2.7.2L12 20l-2.3-1.4-2.7-.2-1.1-2.5-2-1.8.6-2.7-.6-2.7 2-1.8L7 4.4l2.7-.2z" /><path d="m8.5 11.5 2.2 2.2 4.8-5" /></>,
     work: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5h8v2M3 12h18m-11 0v2h4v-2" /></>,
     arrow_forward: <><path d="M5 12h14m-6-6 6 6-6 6" /></>,
     shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /></>,
     person_search: <><circle cx="10" cy="8" r="4" /><path d="M2 20c0-4 3-6 8-6m7 1 5 5m-2-7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" /></>,
-    update: <><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5" /><path d="M12 7v5l3 2" /></>,
+    update: <><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5" /><path d="M12 7v5l3 2" />,
     location_on: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z" /><circle cx="12" cy="10" r="2.5" /></>,
-    domain: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3" /></>,
-    precision_manufacturing: <><path d="M3 21h18M5 21V9l5 3V9l5 3V5h4v16M17 8h2" /><circle cx="17" cy="3" r="1" /></>,
-    computer: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
+    domain: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3" />,
+    precision_manufacturing: <><path d="M3 21h18M5 21V9l5 3V9l5 3V5h4v16M17 8h2" /><circle cx="17" cy="3" r="1" />,
+    computer: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" />,
     shield_person: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><circle cx="12" cy="9" r="2" /><path d="M8.5 15c.8-2 6.2-2 7 0" /></>,
-    storefront: <><path d="M3 10v10h18V10M2 10l2-7h16l2 7M2 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 2 0M9 20v-6h6v6" /></>,
+    storefront: <><path d="M3 10v10h18V10M2 10l2-7h16l2 7M2 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 2 0M9 20v-6h6v6" />,
   };
 
   return (
@@ -221,7 +221,7 @@ function EmploymentChart() {
             strokeLinejoin="round"
           />
           <polyline
-            points={chartData.seekers.map((v, i) => `${getPointX(i)},${getPointY(v, minVal, maxVal)}`).join(" ")}
+            points={chartData.seekers.map((v, i) => `${getPointX(i)},${getPointY(v, i, minVal, maxVal)}`).join(" ")}
             fill="none"
             stroke="url(#searchStroke)"
             strokeWidth="3"
@@ -375,10 +375,11 @@ export default function DataKetenagakerjaanPage() {
             <aside className="relative overflow-hidden bg-[#0b1c30] px-5 pb-5 pt-4 text-white lg:mb-0" aria-label="Sorotan utama">
               <span className="absolute right-4 top-3 text-5xl font-black leading-none text-white/5" aria-hidden="true">01</span>
               <p className="relative text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">Tingkat penyerapan</p>
-              <p className="relative mt-2 text-5xl font-extrabold tracking-tight">73,2<span className="text-2xl text-amber-300">%</span></p>
-              <p className="relative mt-1 text-xs text-slate-300">14.800 dari 20.220 jiwa berhasil bekerja</p>
+              <p className="relative mt-2 text-5xl font-extrabold tracking-tight">0<span className="text-2xl text-amber-300">%</span></p>
+              <p className="relative mt-1 text-xs text-slate-300">0 dari 0 jiwa berhasil bekerja</p>
             </aside>
           </div>
+
           <div className="grid grid-cols-2 border-t border-slate-300/80 bg-white/60 sm:grid-cols-4">
             {summary.map((item) => (
               <StatCard key={item.label} icon={item.icon} value={item.value} unit={item.unit} label={item.label} />
@@ -406,7 +407,7 @@ export default function DataKetenagakerjaanPage() {
             </div>
             <aside className="border-t border-slate-300 pt-4 lg:border-l lg:border-t-0 lg:pl-6" aria-label="Catatan grafik">
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">Bacaan singkat</p>
-              <p className="mt-3 text-2xl font-extrabold tracking-tight text-[#0b1c30]">+31,2 poin</p>
+              <p className="mt-3 text-2xl font-extrabold tracking-tight text-[#0b1c30]">+0 poin</p>
               <p className="mt-1 text-xs leading-5 text-slate-600">Kenaikan tingkat penyerapan dari Januari sampai Oktober.</p>
               <div className="mt-6 border-t border-slate-200 pt-3 text-xs text-slate-500">
                 <p className="font-semibold text-[#0b1c30]">Cara membaca</p>
@@ -418,19 +419,19 @@ export default function DataKetenagakerjaanPage() {
           <section className="border-y border-slate-200 py-5" aria-labelledby="status-title">
             <div className="mb-4 flex items-end justify-between gap-4">
               <div><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-700">Komposisi data</p><h2 id="status-title" className="mt-1 text-xl font-bold text-[#0b1c30]">Status penyaluran</h2></div>
-              <span className="hidden text-xs text-slate-500 sm:block">20.220 jiwa terdata</span>
+              <span className="hidden text-xs text-slate-500 sm:block">0 jiwa terdata</span>
             </div>
             <div className="divide-y divide-slate-200">
               <div className="grid gap-3 py-4 sm:grid-cols-[180px_130px_minmax(0,1fr)_80px] sm:items-center">
                 <div className="flex items-center gap-2 font-semibold text-[#0b1c30]"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden="true" />Sudah bekerja</div>
-                <p className="text-2xl font-extrabold text-[#0b1c30]">14.800 <span className="text-xs font-medium text-slate-500">Jiwa</span></p>
-                <div><div className="mb-1.5 flex justify-between text-[11px] text-slate-500"><span>Proporsi terdata</span><span className="font-bold text-amber-700">73,2%</span></div><div className="h-2 bg-slate-100"><div className="h-full bg-amber-400" style={{ width: "73.2%" }} /></div></div>
+                <p className="text-2xl font-extrabold text-[#0b1c30]">0 <span className="text-xs font-medium text-slate-500">Jiwa</span></p>
+                <div><div className="mb-1.5 flex justify-between text-[11px] text-slate-500"><span>Proporsi terdata</span><span className="font-bold text-amber-700">0%</span></div><div className="h-2 bg-slate-100"><div className="h-full bg-amber-400" style={{ width: "0%" }} /></div></div>
                 <Link href="#industri" className="text-xs font-bold text-[#0b1c30] hover:text-amber-700">Lihat sektor →</Link>
               </div>
               <div className="grid gap-3 py-4 sm:grid-cols-[180px_130px_minmax(0,1fr)_80px] sm:items-center">
                 <div className="flex items-center gap-2 font-semibold text-[#0b1c30]"><span className="h-2.5 w-2.5 rounded-full bg-slate-400" aria-hidden="true" />Belum bekerja</div>
-                <p className="text-2xl font-extrabold text-[#0b1c30]">5.420 <span className="text-xs font-medium text-slate-500">Jiwa</span></p>
-                <div><div className="mb-1.5 flex justify-between text-[11px] text-slate-500"><span>Dalam pembinaan</span><span className="font-bold text-slate-600">26,8%</span></div><div className="h-2 bg-slate-100"><div className="h-full bg-slate-400" style={{ width: "26.8%" }} /></div></div>
+                <p className="text-2xl font-extrabold text-[#0b1c30]">0 <span className="text-xs font-medium text-slate-500">Jiwa</span></p>
+                <div><div className="mb-1.5 flex justify-between text-[11px] text-slate-500"><span>Dalam pembinaan</span><span className="font-bold text-slate-600">0%</span></div><div className="h-2 bg-slate-100"><div className="h-full bg-slate-400" style={{ width: "0%" }} /></div></div>
                 <Link href="/#pelatihan" className="text-xs font-bold text-[#0b1c30] hover:text-amber-700">Pelatihan →</Link>
               </div>
             </div>
@@ -448,10 +449,10 @@ export default function DataKetenagakerjaanPage() {
             <section id="industri" className="scroll-mt-24" aria-labelledby="industry-title">
               <div className="mb-3 flex items-end justify-between gap-3 border-b-2 border-[#0b1c30] pb-3">
                 <h2 id="industry-title" className="flex items-center gap-2 text-lg font-bold text-[#0b1c30]"><Icon name="domain" className="text-lg text-amber-600" aria-hidden="true" />Sektor industri</h2>
-                <span className="text-xs text-slate-500">14.800 pekerja</span>
+                <span className="text-xs text-slate-500">0 pekerja</span>
               </div>
               <div className="space-y-4">{industries.map((industry) => <IndustryBar key={industry.name} industry={industry} />)}</div>
-              <div className="mt-4 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-500"><span>Mitra resmi</span><span className="font-bold text-amber-700">185+ perusahaan</span></div>
+              <div className="mt-4 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-500"><span>Mitra resmi</span><span className="font-bold text-amber-700">0+ perusahaan</span></div>
             </section>
           </div>
         </div>

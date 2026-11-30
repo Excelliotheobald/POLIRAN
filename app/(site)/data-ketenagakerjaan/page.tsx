@@ -42,19 +42,19 @@ function Icon({ name, className = "", "aria-label": ariaLabel, style }: { name: 
     sync: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M5.5 9A7 7 0 0 1 17 6l3 6M4 12l3 6a7 7 0 0 0 11.5-3" /></>,
     verified_user: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><path d="m9 12 2 2 4-4" /></>,
     query_stats: <><path d="M3 3v18h18M7 14l4-4 4 3 6-7" /><circle cx="19" cy="6" r="2" /></>,
-    calendar_month: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 3v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
+    calendar_month: <><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M16 3v4M8 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01" /></>,
     verified: <><path d="m12 3 2.3 1.4 2.7.2 1.1 2.5 2 1.8-.6 2.7.6 2.7-2 1.8-1.1 2.5-2.7.2L12 20l-2.3-1.4-2.7-.2-1.1-2.5-2-1.8.6-2.7-.6-2.7 2-1.8L7 4.4l2.7-.2z" /><path d="m8.5 11.5 2.2 2.2 4.8-5" /></>,
     work: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8 7V5h8v2M3 12h18m-11 0v2h4v-2" /></>,
     arrow_forward: <><path d="M5 12h14m-6-6 6 6-6 6" /></>,
     shield: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /></>,
     person_search: <><circle cx="10" cy="8" r="4" /><path d="M2 20c0-4 3-6 8-6m7 1 5 5m-2-7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z" /></>,
-    update: <><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5" /><path d="M12 7v5l3 2" />,
+    update: <><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8m0-5v5h5" /><path d="M12 7v5l3 2" /></>,
     location_on: <><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0z" /><circle cx="12" cy="10" r="2.5" /></>,
-    domain: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3" />,
-    precision_manufacturing: <><path d="M3 21h18M5 21V9l5 3V9l5 3V5h4v16M17 8h2" /><circle cx="17" cy="3" r="1" />,
-    computer: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" />,
+    domain: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 7h2m4 0h2M8 11h2m4 0h2M8 15h2m4 0h2M10 21v-3h4v3" /></>,
+    precision_manufacturing: <><path d="M3 21h18M5 21V9l5 3V9l5 3V5h4v16M17 8h2" /><circle cx="17" cy="3" r="1" /></>,
+    computer: <><rect x="3" y="4" width="18" height="13" rx="2" /><path d="M8 21h8m-4-4v4" /></>,
     shield_person: <><path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z" /><circle cx="12" cy="9" r="2" /><path d="M8.5 15c.8-2 6.2-2 7 0" /></>,
-    storefront: <><path d="M3 10v10h18V10M2 10l2-7h16l2 7M2 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 2 0M9 20v-6h6v6" />,
+    storefront: <><path d="M3 10v10h18V10M2 10l2-7h16l2 7M2 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 2 0M9 20v-6h6v6" /></>,
   };
 
   return (
@@ -221,7 +221,7 @@ function EmploymentChart() {
             strokeLinejoin="round"
           />
           <polyline
-            points={chartData.seekers.map((v, i) => `${getPointX(i)},${getPointY(v, i, minVal, maxVal)}`).join(" ")}
+            points={chartData.seekers.map((v, i) => `${getPointX(i)},${getPointY(v, minVal, maxVal)}`).join(" ")}
             fill="none"
             stroke="url(#searchStroke)"
             strokeWidth="3"
@@ -379,7 +379,6 @@ export default function DataKetenagakerjaanPage() {
               <p className="relative mt-1 text-xs text-slate-300">0 dari 0 jiwa berhasil bekerja</p>
             </aside>
           </div>
-
           <div className="grid grid-cols-2 border-t border-slate-300/80 bg-white/60 sm:grid-cols-4">
             {summary.map((item) => (
               <StatCard key={item.label} icon={item.icon} value={item.value} unit={item.unit} label={item.label} />
@@ -452,7 +451,7 @@ export default function DataKetenagakerjaanPage() {
                 <span className="text-xs text-slate-500">0 pekerja</span>
               </div>
               <div className="space-y-4">{industries.map((industry) => <IndustryBar key={industry.name} industry={industry} />)}</div>
-              <div className="mt-4 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-500"><span>Mitra resmi</span><span className="font-bold text-amber-700">0+ perusahaan</span></div>
+              <div className="mt-4 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-500"><span>Mitra resmi</span><span className="font-bold text-amber-700">0 perusahaan</span></div>
             </section>
           </div>
         </div>

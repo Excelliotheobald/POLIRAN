@@ -52,6 +52,18 @@ export async function POST(request: Request) {
     );
   }
 
+  // Cek apakah NIK sudah terdaftar (double check di server)
+  const existingNik = await prisma.jobSeekerProfile.findFirst({
+    where: { nik },
+  });
+
+  if (existingNik && existingNik.userId !== userId) {
+     return NextResponse.json(
+      { error: "NIK sudah terdaftar di akun lain." },
+      { status: 400 },
+    );
+  }
+
   if (!interests || interests.length === 0) {
     return NextResponse.json(
       { error: "Pilih minimal satu bidang minat." },

@@ -83,7 +83,7 @@ export default function LoginPerusahaanPage() {
                 <div className="relative flex items-center">
                   <Lock className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <input
-                    className="w-full pl-11 pr-11 py-3 bg-surface-container-lowest text-on-surface rounded-lg placeholder-on-surface-variant placeholder:text-sm focus:outline-none text-base sm:text-sm shadow-sm"
+                    className="w-full pl-11 pr-11 py-3 bg-white text-on-surface rounded-lg placeholder-on-surface-variant placeholder:text-sm focus:outline-none text-base sm:text-sm shadow-sm"
                     id="login-password"
                     name="password"
                     placeholder="Masukkan kata sandi"

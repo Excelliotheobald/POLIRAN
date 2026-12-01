@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -21,6 +21,7 @@ import {
   Palette,
   ScanLine,
   ShieldCheck,
+  XCircle,
   SlidersHorizontal,
   Store,
   Terminal,
@@ -93,6 +94,9 @@ const INTEREST_CATEGORIES: InterestCategory[] = [
 
 export default function LengkapiProfilPage() {
   const router = useRouter();
+  
+  const [isChecking, setIsChecking] = useState(true);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // Wizard state
   const [step, setStep] = useState(1);
@@ -114,7 +118,65 @@ export default function LengkapiProfilPage() {
   // Step 3: Minat & bakat
   const [interests, setInterests] = useState<number[]>([]);
 
-  const nikComplete = nik.every((segment) => segment.length === 4);
+  // Cek status login saat mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const userStr = sessionStorage.getItem("poliranLoggedInUser");
+      setIsLoggedIn(!!userStr);
+    }
+    setIsChecking(false);
+  }, []);
+
+  // Jika sudah login, langsung arahkan ke homepage
+  useEffect(() => {
+    if (!isChecking && isLoggedIn) {
+      router.push("/");
+    }
+  }, [isChecking, isLoggedIn, router]);
+
+    const nikComplete = nik.every((segment) => segment.length === 4);
+
+  // NIK Validation state
+  const [nikValidation, setNikValidation] = useState<"idle" | "valid" | "invalid" | "registered">("idle");
+  const [nikValidationError, setNikValidationError] = useState<string | null>(null);
+
+  // Cek validasi NIK saat NIK lengkap (16 digit)
+  useEffect(() => {
+    if (nikComplete) {
+      // Debounce: cek setelah 500ms user berhenti mengetik
+      const timeoutId = setTimeout(async () => {
+        try {
+          const res = await fetch("/api/profile/check-nik", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ nik: nik.join("") }),
+          });
+          const data = await res.json();
+
+          if (data.valid) {
+            setNikValidation(data.alreadyRegistered ? "registered" : "valid");
+            setNikValidationError(null);
+          } else {
+            setNikValidation("invalid");
+            setNikValidationError(data.error || "NIK tidak valid");
+          }
+        } catch (err) {
+          console.error("NIK validation fetch error:", err);
+          setNikValidation("invalid");
+          setNikValidationError("Gagal melakukan validasi");
+        }
+      }, 500);
+
+      return () => clearTimeout(timeoutId);
+    } else {
+      // Reset validation saat NIK belum lengkap
+      setNikValidation("idle");
+      setNikValidationError(null);
+    }
+  }, [nikComplete]);
+
   const step2Complete = Boolean(
     locationSelected &&
     provinsi &&
@@ -238,21 +300,22 @@ export default function LengkapiProfilPage() {
 
   return (
     <main className="min-h-screen flex items-start justify-center px-2 py-4 sm:px-4 sm:py-8 relative bg-surface">
-      <div className="w-full max-w-5xl mx-auto py-1 sm:py-4 md:py-8">
-        {/* Onboarding Context Banner / Meta Header */}
-        <div className="flex items-center gap-3 mb-3 sm:mb-5">
-          <button
-            type="button"
-            onClick={handleBack}
-            aria-label="Kembali"
-            className="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-on-surface truncate">Lengkapi Profil Pencari Kerja</h1>
+      {(!isChecking && !isLoggedIn) ? (
+        <div className="w-full max-w-5xl mx-auto py-1 sm:py-4 md:py-8">
+          {/* Onboarding Context Banner / Meta Header */}
+          <div className="flex items-center gap-3 mb-3 sm:mb-5">
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Kembali"
+              className="inline-flex shrink-0 items-center justify-center rounded-lg p-2 text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-on-surface truncate">Lengkapi Profil Pencari Kerja</h1>
+            </div>
           </div>
-        </div>
 
         {/* Stepper Tabs Indicator */}
         <div className="grid grid-cols-3 gap-1 sm:gap-2 md:gap-4 mb-4 sm:mb-7">
@@ -316,7 +379,6 @@ export default function LengkapiProfilPage() {
                 <label className="text-sm font-semibold text-on-surface" htmlFor="nik-segment-0">
                   NIK KTP <span className="text-red-600">*</span>
                 </label>
-                <span className="text-[11px] text-on-surface-variant">16 digit</span>
               </div>
               <div className="rounded-xl bg-surface-container-low p-2 sm:p-2.5">
                 <input
@@ -335,13 +397,29 @@ export default function LengkapiProfilPage() {
                 />
                 <span className="text-center block text-[10px] sm:text-xs text-on-surface-variant mt-1.5">Nomor Induk Kependudukan (16 digit)</span>
               </div>
-              {nikComplete ? (
-                <div className="flex items-center gap-2 text-on-tertiary-container text-xs font-medium">
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Format NIK valid dan belum terdaftar di lowongan aktif lainnya</span>
+
+              {/* NIK Validation Feedback */}
+              {nikComplete && (
+                <div className="mt-2 p-3 rounded-lg text-sm font-medium border border-slate-200 bg-slate-50">
+                  {nikValidation === "valid" ? (
+                    <div className="flex items-center gap-2 text-green-700">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Valid: Format NIK sesuai standar Indonesia.
+                    </div>
+                  ) : nikValidation === "registered" ? (
+                    <div className="flex items-center gap-2 text-orange-700">
+                      <ShieldCheck className="w-4 h-4" />
+                      NIK sudah terdaftar di POLIRAN.
+                    </div>
+                  ) : nikValidation === "invalid" ? (
+                    <div className="flex items-center gap-2 text-red-700">
+                      <XCircle className="w-4 h-4" />
+                      {nikValidationError}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-on-surface-variant">Memvalidasi NIK...</p>
+                  )}
                 </div>
-              ) : (
-                <p className="text-xs text-on-surface-variant">Lengkapi 16 digit NIK sesuai e-KTP Anda.</p>
               )}
             </div>
 
@@ -624,6 +702,7 @@ export default function LengkapiProfilPage() {
           </section>
         </div>
       </div>
+      ) : null}
     </main>
   );
 }

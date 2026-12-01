@@ -21,8 +21,7 @@ import {
   Upload,
   UserRound,
 } from "lucide-react";
-import MainFooter from "@/components/MainFooter";
-import MainHeader from "@/components/MainHeader";
+
 
 const STEPS = [
   { number: "01", title: "Akun & Identitas PIC", description: "Kredensial dan penanggung jawab" },
@@ -31,6 +30,8 @@ const STEPS = [
 ] as const;
 
 const PASSWORD_STRENGTH_COLORS = ["bg-red-500", "bg-orange-500", "bg-yellow-400", "bg-emerald-600"] as const;
+
+/* --------------------------------- Page ----------------------------------- */
 
 export default function RegisterCompanyPage() {
   const [currentStep, setCurrentStep] = useState(1);
@@ -44,6 +45,7 @@ export default function RegisterCompanyPage() {
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [truthAccepted, setTruthAccepted] = useState(false);
   const [formMessage, setFormMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const passwordIsConfirmed = password.length > 0 && password === passwordConfirmation;
   const passwordStrength = [
@@ -88,20 +90,15 @@ export default function RegisterCompanyPage() {
     : currentStep === 2
       ? "Lengkapi profil badan usaha, alamat operasional, NIB, NPWP, akta, serta izin sektoral perusahaan."
       : "Periksa ringkasan pendaftaran, setujui pakta integritas, lalu ajukan permohonan verifikasi mitra.";
-  const progressPercentage = Math.round((currentStep / 3) * 100);
+  
 
   return (
     <>
-      <MainHeader />
-      <main className="min-h-screen bg-slate-50 pt-20" id="main-content">
+      <main className="min-h-screen bg-slate-50" id="main-content">
         <section className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 lg:px-8">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-3xl">
-                <p className="inline-flex items-center gap-2 rounded-full border border-[#fdc425] bg-[#fdc425] px-3 py-1 text-xs font-bold tracking-wide text-slate-950">
-                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                  TAHAP {currentStep} DARI 3 · PENDAFTARAN MITRA PERUSAHAAN
-                </p>
                 <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#132238] sm:text-4xl">
                   {stepTitle}
                 </h1>
@@ -111,17 +108,16 @@ export default function RegisterCompanyPage() {
               </div>
 
               <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4 lg:min-w-60">
-                <div className="relative grid h-12 w-12 place-items-center" aria-label={`${progressPercentage}% progres pendaftaran`} aria-valuemax={100} aria-valuemin={0} aria-valuenow={progressPercentage} role="progressbar">
+                <div className="relative grid h-12 w-12 place-items-center" aria-label={`Tahap ${currentStep} dari 3`} role="img">
                   <svg className="absolute inset-0 h-full w-full -rotate-90" viewBox="0 0 48 48" aria-hidden="true">
                     <circle className="stroke-slate-200" cx="24" cy="24" fill="none" r="20" strokeWidth="4" />
-                    <circle className="stroke-[#132238] transition-[stroke-dasharray] duration-300" cx="24" cy="24" fill="none" pathLength="100" r="20" strokeDasharray={`${progressPercentage} 100`} strokeLinecap="round" strokeWidth="4" />
+                    <circle className="stroke-[#132238] transition-[stroke-dasharray] duration-300" cx="24" cy="24" fill="none" pathLength="100" r="20" strokeDasharray={`${(currentStep / 3) * 100} 100`} strokeLinecap="round" strokeWidth="4" />
                   </svg>
                   <span className="relative text-xs font-extrabold text-[#132238]">{currentStep}/3</span>
                 </div>
                 <div>
                   <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Progres pendaftaran</p>
-                  <p className="mt-0.5 text-lg font-extrabold text-[#132238]">{progressPercentage}% · Tahap {currentStep}</p>
-                  <p className="text-xs text-slate-500">{currentStep === 1 ? "Akun dan PIC" : currentStep === 2 ? "Profil dan legalitas" : "Review dan verifikasi"}</p>
+                  <p className="mt-0.5 text-lg font-extrabold text-[#132238]">Tahap {currentStep}</p>
                 </div>
               </div>
             </div>
@@ -171,7 +167,7 @@ export default function RegisterCompanyPage() {
                   <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                     <div className="relative flex-1">
                       <Mail className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-                      <input className="h-12 w-full rounded-lg border border-slate-300 bg-[#edf4ff] pl-11 pr-3 text-sm text-slate-900 outline-none transition focus:border-[#132238] focus:bg-white focus:ring-2 focus:ring-[#132238]/20" id="company-email" name="email" type="email" inputMode="email" autoComplete="email" aria-describedby="company-email-help" placeholder="nama@perusahaan.co.id" required />
+                      <input className="h-12 w-full rounded-lg border border-slate-300 bg-[#edf4ff] pl-11 pr-3 text-sm text-slate-900 outline-none transition focus-visible:border-[#132238] focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-[#132238]/20 hover:border-slate-400" id="company-email" name="email" type="email" inputMode="email" autoComplete="email" aria-describedby="company-email-help" placeholder="nama@perusahaan.co.id" required />
                     </div>
                     <button className="h-12 rounded-lg border border-slate-300 bg-slate-100 px-4 text-sm font-bold text-slate-500" type="button" disabled title="Layanan OTP belum terhubung">
                       Kirim OTP (belum aktif)
@@ -277,8 +273,8 @@ export default function RegisterCompanyPage() {
 
             <div aria-live="polite" aria-atomic="true" className="min-h-6 text-sm font-medium text-[#132238]">{formMessage}</div>
             <div className="flex flex-col-reverse gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-              <button className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#132238]" type="button" onClick={() => setFormMessage("Penyimpanan draf akan tersedia setelah backend pendaftaran dibuat.")}><Save className="h-4 w-4" aria-hidden="true" />Simpan draf (belum aktif)</button>
-              <button className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#132238] px-5 text-sm font-bold text-white transition hover:bg-[#0b172a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#132238]" type="submit">Lanjut ke profil perusahaan<ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
+              <button className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#132238] active:scale-[0.99]" type="button" onClick={() => setFormMessage("Penyimpanan draf akan tersedia setelah backend pendaftaran dibuat.")}><Save className="h-4 w-4" aria-hidden="true" />Simpan draf (belum aktif)</button>
+              <button className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-[#132238] px-5 text-sm font-bold text-white transition hover:bg-[#0b172a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#132238] active:scale-[0.99]" type="submit">Lanjut ke profil perusahaan<ChevronRight className="h-5 w-5" aria-hidden="true" /></button>
             </div>
           </form>
 
@@ -290,13 +286,12 @@ export default function RegisterCompanyPage() {
         />
         <ReviewVerificationStep hidden={currentStep !== 3} onBack={returnToProfileLegalStep} onEditAccount={returnToAccountStep} />
       </main>
-      <section className="bg-slate-50 px-4 pb-7 sm:px-6 lg:px-8">
+      <section className="bg-slate-50 px-4 py-6 sm:px-6 lg:px-8">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-2 border-t border-slate-200 pt-5 text-center sm:flex-row sm:text-left">
           <p className="text-xs leading-5 text-slate-500">Pendaftaran mitra tidak dipungut biaya. Jangan memberikan uang atau data kepada pihak yang tidak terverifikasi.</p>
           <a className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#132238] transition hover:text-amber-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#132238]" href="tel:110"><Headphones className="h-4 w-4" aria-hidden="true" />Call Center Polri 110</a>
         </div>
       </section>
-      <MainFooter />
     </>
   );
 }

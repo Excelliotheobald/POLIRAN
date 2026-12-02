@@ -19,6 +19,7 @@ function normalizePhone(value: string): string {
   return digits;
 }
 
+
 export async function POST(request: Request) {
   let body: RegisterBody;
 

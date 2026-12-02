@@ -19,6 +19,22 @@
 
   --shadow-card-float: 0 20px 40px -15px rgba(15, 30, 54, 0.12);
   --shadow-nav-shadow: 0 4px 20px -2px rgba(10, 22, 40, 0.35);
+
+  /* POLIRAN design system tokens */
+  --color-navy: #132238;
+  --color-navy-secondary: #243B53;
+  --color-orange: #F59E0B;
+  --color-orange-hover: #D97706;
+  --color-gray-cool: #E9EEF3;
+  --color-bg-light: #F5F7FA;
+  --color-surface: #FFFFFF;
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-muted: #94A3B8;
+
+  /* Surface layering */
+  --color-surface-container-low: #F1F5F9;
+  --color-on-surface-variant: #64748B;
 }
 
 body {

@@ -1,18 +1,31 @@
 "use client";
 
-import { useMemo, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  ArrowRight,
+  Bookmark,
   BriefcaseBusiness,
   Building2,
+  ChevronDown,
   Clock3,
+  Layers,
   MapPin,
   Search,
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 type Employment = "Full Time" | "Part Time";
 type Experience = "Fresh Graduate" | "1–3 Tahun" | ">3 Tahun";
+type FilterSection = "all" | "lokasi" | "jenis" | "pengalaman";
 
 type Job = {
   id: number;
@@ -43,49 +56,531 @@ const JOBS: Job[] = [
 
 const EMPLOYMENT_OPTIONS = ["Semua", "Full Time", "Part Time"] as const;
 const EXPERIENCE_OPTIONS = ["Semua", "Fresh Graduate", "1–3 Tahun", ">3 Tahun"] as const;
-const LOCATION_OPTIONS = ["Semua", ...Array.from(new Set(JOBS.map((job) => job.location)))];
+const LOCATION_OPTIONS = [
+  "Semua",
+  ...Array.from(new Set(JOBS.map((job) => job.location))),
+];
 
-function JobCard({ job }: { job: Job }) {
+const BOOKMARK_STORAGE_KEY = "poliran_saved_jobs_v1";
+const BOOKMARK_EVENT = "poliran-bookmarks-change";
+const COMPANY_PREFIXES = new Set(["pt", "cv", "ud", "tbk", "pd", "fa"]);
+
+function subscribeBookmarks(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === null || event.key === BOOKMARK_STORAGE_KEY) callback();
+  };
+  window.addEventListener("storage", onStorage);
+  window.addEventListener(BOOKMARK_EVENT, callback);
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    window.removeEventListener(BOOKMARK_EVENT, callback);
+  };
+}
+
+function getBookmarksSnapshot(): string {
+  try {
+    return window.localStorage.getItem(BOOKMARK_STORAGE_KEY) ?? "[]";
+  } catch {
+    return "[]";
+  }
+}
+
+function getBookmarksServerSnapshot(): string {
+  return "[]";
+}
+
+function getCompanyInitials(company: string): string {
+  const words = company
+    .split(/\s+/)
+    .map((word) => word.replace(/[^a-zA-Z0-9]/g, ""))
+    .filter((word) => word.length > 0 && !COMPANY_PREFIXES.has(word.toLowerCase()));
+
+  if (words.length === 0) return "";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+type EmploymentFilter = (typeof EMPLOYMENT_OPTIONS)[number];
+type ExperienceFilter = (typeof EXPERIENCE_OPTIONS)[number];
+
+function JobCard({
+  job,
+  isBookmarked,
+  onToggleBookmark,
+}: {
+  job: Job;
+  isBookmarked: boolean;
+  onToggleBookmark: (job: Job) => void;
+}) {
+  const initials = getCompanyInitials(job.company);
+
   return (
-    <article className="flex min-h-[190px] flex-col justify-between rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 transition hover:-translate-y-0.5 hover:shadow-md sm:min-h-[250px] sm:p-5">
-      <div>
-        <div className="mb-3 flex items-start justify-between gap-1.5 sm:mb-5 sm:gap-3">
-          <div className={`flex h-8 w-8 items-center justify-center rounded-lg text-white sm:h-11 sm:w-11 sm:rounded-xl ${job.accent}`}>
-            <Building2 className="h-4 w-4 sm:h-5 sm:w-5" />
+    <article className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-[0_1px_3px_rgba(19,34,56,0.06)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#132238]/30 hover:shadow-[0_12px_24px_-12px_rgba(19,34,56,0.16)] focus-within:border-[#132238]/40 focus-within:ring-2 focus-within:ring-[#F59E0B]">
+      <div className="h-1 w-full bg-[#132238]/10 transition-colors duration-200 group-hover:bg-[#F59E0B]" />
+
+      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-5">
+        <div>
+          {/* A. Header: Logo placeholder, nama perusahaan, badge jenis kerja, bookmark */}
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+              <div
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#132238]/12 bg-[#132238]/[0.05] text-xs font-bold tracking-tight text-[#132238] sm:h-10 sm:w-10"
+                aria-hidden="true"
+              >
+                {initials || <Building2 className="h-4 w-4 text-[#243B53]" />}
+              </div>
+
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-[#243B53]">
+                  {job.company}
+                </p>
+                <span
+                  className={`mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    job.employment === "Full Time"
+                      ? "bg-[#132238]/[0.07] text-[#132238]"
+                      : "bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-200/80"
+                  }`}
+                >
+                  {job.employment}
+                </span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onToggleBookmark(job)}
+              aria-pressed={isBookmarked}
+              aria-label={
+                isBookmarked
+                  ? `Hapus ${job.title} dari simpanan`
+                  : `Simpan lowongan ${job.title}`
+              }
+              title={isBookmarked ? "Tersimpan di browser" : "Simpan lowongan"}
+              className={`relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] sm:h-10 sm:w-10 ${
+                isBookmarked
+                  ? "border-amber-200 bg-amber-50 text-[#D97706] hover:bg-amber-100/80"
+                  : "border-slate-200/80 bg-[#F5F7FA] text-slate-500 hover:border-[#132238]/20 hover:bg-slate-100 hover:text-[#132238]"
+              }`}
+            >
+              <Bookmark
+                className={`h-4 w-4 ${isBookmarked ? "fill-[#F59E0B] text-[#D97706]" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
           </div>
-          <span className={`rounded-full px-1.5 py-1 text-[9px] font-semibold sm:px-2.5 sm:text-[11px] ${job.employment === "Full Time" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
-            {job.employment}
+
+          {/* B. Informasi utama */}
+          <h2 className="mt-2.5 text-[15px] font-bold leading-snug text-[#132238] sm:mt-3.5 sm:text-[17px]">
+            <button
+              type="button"
+              onClick={() => {}}
+              className="text-left transition-colors group-hover:text-[#243B53] focus:outline-none after:absolute after:inset-0 after:z-0 after:rounded-2xl"
+            >
+              <span className="line-clamp-2">{job.title}</span>
+            </button>
+          </h2>
+
+          <dl className="mt-2 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs text-slate-600 sm:mt-3 sm:text-[13px]">
+            <div className="flex items-center gap-1.5">
+              <dt className="sr-only">Lokasi</dt>
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <dd>{job.location}</dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <dt className="sr-only">Pengalaman</dt>
+              <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <dd>{job.experience}</dd>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <dt className="sr-only">Kategori</dt>
+              <Layers className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <dd>{job.category}</dd>
+            </div>
+          </dl>
+        </div>
+
+        {/* C. Footer */}
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5 sm:mt-4 sm:pt-3">
+          <span className="text-[11px] font-medium text-amber-700">
+            {isBookmarked ? "Tersimpan di browser" : ""}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#132238]/[0.05] px-2.5 py-1 text-xs font-semibold text-[#132238] transition-colors group-hover:bg-[#F59E0B] group-hover:text-[#132238] sm:px-3 sm:py-1.5">
+            Lihat Detail
+            <ArrowRight
+              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
+              aria-hidden="true"
+            />
           </span>
         </div>
-        <h2 className="line-clamp-2 text-sm font-bold leading-snug text-slate-900 sm:text-base">{job.title}</h2>
-        <p className="mt-1 truncate text-[11px] font-medium text-slate-500 sm:text-xs">{job.company}</p>
-        <div className="mt-3 space-y-1.5 text-[10px] text-slate-500 sm:mt-4 sm:space-y-2 sm:text-xs">
-          <span className="flex items-center gap-1.5"><MapPin className="h-3 w-3 text-slate-400 sm:h-3.5 sm:w-3.5" />{job.location}</span>
-          <span className="flex items-center gap-1.5 truncate"><BriefcaseBusiness className="h-3 w-3 shrink-0 text-slate-400 sm:h-3.5 sm:w-3.5" />{job.experience} · {job.category}</span>
-        </div>
-      </div>
-      <div className="mt-4 flex items-center justify-end gap-1 border-t border-slate-100 pt-3 sm:mt-5 sm:pt-4">
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-[10px] font-semibold text-[#132238] sm:gap-1 sm:text-[11px]">Detail <span aria-hidden="true">→</span></span>
       </div>
     </article>
   );
 }
 
+function FilterOptionPill({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={`min-h-9 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
+        selected
+          ? "bg-[#132238] font-semibold text-white shadow-sm"
+          : "bg-[#F5F7FA] text-slate-700 ring-1 ring-inset ring-slate-200/80 hover:bg-slate-200/70"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+function MobileFilterSheet({
+  open,
+  focusSection,
+  employment,
+  experience,
+  location,
+  activeFilterCount,
+  resultCount,
+  onEmploymentChange,
+  onExperienceChange,
+  onLocationChange,
+  onReset,
+  onClose,
+}: {
+  open: boolean;
+  focusSection: FilterSection;
+  employment: EmploymentFilter;
+  experience: ExperienceFilter;
+  location: string;
+  activeFilterCount: number;
+  resultCount: number;
+  onEmploymentChange: (value: EmploymentFilter) => void;
+  onExperienceChange: (value: ExperienceFilter) => void;
+  onLocationChange: (value: string) => void;
+  onReset: () => void;
+  onClose: () => void;
+}) {
+  const [locationSearch, setLocationSearch] = useState("");
+  const lokasiRef = useRef<HTMLDivElement>(null);
+  const jenisRef = useRef<HTMLDivElement>(null);
+  const pengalamanRef = useRef<HTMLDivElement>(null);
+
+  const visibleLocations = useMemo(() => {
+    const keyword = locationSearch.trim().toLowerCase();
+    if (!keyword) return LOCATION_OPTIONS;
+    return LOCATION_OPTIONS.filter(
+      (opt) => opt === "Semua" || opt.toLowerCase().includes(keyword)
+    );
+  }, [locationSearch]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    const targetMap: Record<
+      Exclude<FilterSection, "all">,
+      React.RefObject<HTMLDivElement | null>
+    > = {
+      lokasi: lokasiRef,
+      jenis: jenisRef,
+      pengalaman: pengalamanRef,
+    };
+    if (focusSection !== "all") {
+      targetMap[focusSection].current?.scrollIntoView({
+        behavior: "smooth",
+        block: "nearest",
+      });
+    }
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open, focusSection, onClose]);
+
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="mobile-filter-title"
+    >
+      <button
+        type="button"
+        aria-label="Tutup panel filter"
+        onClick={onClose}
+        className="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]"
+      />
+
+      <div className="relative z-10 flex max-h-[85vh] w-full flex-col rounded-t-3xl bg-white shadow-2xl">
+        <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-slate-200" />
+
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+          <div className="flex items-center gap-2">
+            <h2 id="mobile-filter-title" className="text-base font-bold text-[#132238]">
+              Filter Lowongan
+            </h2>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#F59E0B] px-1.5 text-[11px] font-bold text-[#132238]">
+                {activeFilterCount}
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            {activeFilterCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  onReset();
+                  setLocationSearch("");
+                }}
+                className="min-h-9 rounded-full px-3 text-xs font-semibold text-amber-700 hover:bg-amber-50"
+              >
+                Reset
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup filter"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F5F7FA] text-slate-600 hover:bg-slate-200"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
+          <div ref={lokasiRef} className="space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <MapPin className="h-3.5 w-3.5 text-[#243B53]" aria-hidden="true" />
+                Lokasi
+              </span>
+              {location !== "Semua" && (
+                <span className="text-xs font-semibold text-[#132238]">{location}</span>
+              )}
+            </div>
+
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                value={locationSearch}
+                onChange={(event) => setLocationSearch(event.target.value)}
+                placeholder="Cari kota atau wilayah..."
+                aria-label="Cari kota atau wilayah"
+                className="h-9 w-full rounded-xl border border-slate-200 bg-[#F5F7FA] pl-8 pr-8 text-xs text-slate-700 outline-none focus:border-[#132238] focus:bg-white"
+              />
+              {locationSearch && (
+                <button
+                  type="button"
+                  onClick={() => setLocationSearch("")}
+                  aria-label="Hapus pencarian lokasi"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {visibleLocations.map((option) => (
+                <FilterOptionPill
+                  key={option}
+                  label={option === "Semua" ? "Semua lokasi" : option}
+                  selected={location === option}
+                  onClick={() => onLocationChange(option)}
+                />
+              ))}
+              {visibleLocations.length === 1 && locationSearch.trim() && (
+                <p className="text-xs text-slate-400">Lokasi tidak ditemukan.</p>
+              )}
+            </div>
+          </div>
+
+          <div ref={jenisRef} className="space-y-2.5 border-t border-slate-100 pt-4">
+            <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+              <BriefcaseBusiness className="h-3.5 w-3.5 text-[#243B53]" aria-hidden="true" />
+              Jenis Pekerjaan
+            </span>
+            <div className="grid grid-cols-3 gap-2">
+              {EMPLOYMENT_OPTIONS.map((option) => (
+                <FilterOptionPill
+                  key={option}
+                  label={option === "Semua" ? "Semua" : option}
+                  selected={employment === option}
+                  onClick={() => onEmploymentChange(option)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div ref={pengalamanRef} className="space-y-2.5 border-t border-slate-100 pt-4">
+            <span className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+              Pengalaman
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {EXPERIENCE_OPTIONS.map((option) => (
+                <FilterOptionPill
+                  key={option}
+                  label={option === "Semua" ? "Semua pengalaman" : option}
+                  selected={experience === option}
+                  onClick={() => onExperienceChange(option)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-slate-100 bg-white px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-11 w-full rounded-full bg-[#132238] text-sm font-semibold text-white shadow-sm transition hover:bg-[#243B53] active:scale-[0.99]"
+          >
+            Tampilkan {resultCount} Lowongan
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function LowonganPekerjaanPage() {
   const [query, setQuery] = useState("");
-  const [employment, setEmployment] = useState<(typeof EMPLOYMENT_OPTIONS)[number]>("Semua");
-  const [experience, setExperience] = useState<(typeof EXPERIENCE_OPTIONS)[number]>("Semua");
+  const [employment, setEmployment] = useState<EmploymentFilter>("Semua");
+  const [experience, setExperience] = useState<ExperienceFilter>("Semua");
   const [location, setLocation] = useState("Semua");
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetFocus, setSheetFocus] = useState<FilterSection>("all");
+  const [showFloatingFilter, setShowFloatingFilter] = useState(false);
+
+  const rawBookmarks = useSyncExternalStore(
+    subscribeBookmarks,
+    getBookmarksSnapshot,
+    getBookmarksServerSnapshot
+  );
+
+  const bookmarkedIds = useMemo(() => {
+    try {
+      const parsed = JSON.parse(rawBookmarks);
+      return Array.isArray(parsed)
+        ? new Set<number>(parsed.filter((id): id is number => typeof id === "number"))
+        : new Set<number>();
+    } catch {
+      return new Set<number>();
+    }
+  }, [rawBookmarks]);
+
+  const handleToggleBookmark = useCallback(
+    (job: Job) => {
+      const next = new Set(bookmarkedIds);
+      const willSave = !next.has(job.id);
+      if (willSave) {
+        next.add(job.id);
+      } else {
+        next.delete(job.id);
+      }
+
+      try {
+        window.localStorage.setItem(
+          BOOKMARK_STORAGE_KEY,
+          JSON.stringify(Array.from(next))
+        );
+        window.dispatchEvent(new Event(BOOKMARK_EVENT));
+        toast(
+          willSave
+            ? `"${job.title}" disimpan di browser ini`
+            : `"${job.title}" dihapus dari simpanan browser`
+        );
+      } catch {
+        toast.error("Gagal memperbarui simpanan browser.");
+      }
+    },
+    [bookmarkedIds]
+  );
+
+  const openMobileSheet = useCallback((section: FilterSection = "all") => {
+    setSheetFocus(section);
+    setSheetOpen(true);
+  }, []);
+
+  const clearSelectFilters = useCallback(() => {
+    setEmployment("Semua");
+    setExperience("Semua");
+    setLocation("Semua");
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setShowFloatingFilter(window.scrollY > 220);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const activeFilterCount =
+    (employment !== "Semua" ? 1 : 0) +
+    (experience !== "Semua" ? 1 : 0) +
+    (location !== "Semua" ? 1 : 0);
+
+  const mobileChipClass = (active: boolean) =>
+    `inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors whitespace-nowrap ${
+      active
+        ? "border-[#132238] bg-[#132238] text-white"
+        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+    }`;
 
   const filteredJobs = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
+
     return JOBS.filter((job) => {
-      const matchesQuery = !normalizedQuery || [job.title, job.company, job.location, job.category].join(" ").toLowerCase().includes(normalizedQuery);
-      const matchesEmployment = employment === "Semua" || job.employment === employment;
-      const matchesExperience = experience === "Semua" || job.experience === experience;
-      const matchesLocation = location === "Semua" || job.location === location;
-      return matchesQuery && matchesEmployment && matchesExperience && matchesLocation;
+      const matchesQuery =
+        !normalizedQuery ||
+        [job.title, job.company, job.location, job.category]
+          .join(" ")
+          .toLowerCase()
+          .includes(normalizedQuery);
+
+      const matchesEmployment =
+        employment === "Semua" || job.employment === employment;
+
+      const matchesExperience =
+        experience === "Semua" || job.experience === experience;
+
+      const matchesLocation =
+        location === "Semua" || job.location === location;
+
+      return (
+        matchesQuery &&
+        matchesEmployment &&
+        matchesExperience &&
+        matchesLocation
+      );
     });
   }, [employment, experience, location, query]);
 
@@ -96,77 +591,303 @@ export default function LowonganPekerjaanPage() {
     setLocation("Semua");
   };
 
+  const hasActiveFilters =
+    query !== "" ||
+    employment !== "Semua" ||
+    experience !== "Semua" ||
+    location !== "Semua";
+
   return (
-    <>
-      <main className="min-h-screen bg-surface px-3 pb-10 pt-24 sm:px-6 sm:pb-14 sm:pt-32 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <div className="max-w-2xl">
-            <span className="text-xs font-bold uppercase tracking-[0.18em] text-secondary">Bursa kerja POLIRAN</span>
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0b1c30] sm:text-4xl">Temukan pekerjaan yang sesuai</h1>
-            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant sm:mt-3 sm:text-base">Jelajahi lowongan dari perusahaan mitra yang sedang mencari talenta baru.</p>
-          </div>
+    <main className="min-h-screen bg-surface px-3 pb-24 pt-24 sm:px-6 sm:pb-14 sm:pt-32 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+        {/* HERO */}
+        <div className="max-w-2xl">
+          <span className="text-xs font-bold uppercase tracking-[0.18em] text-secondary">
+            Bursa kerja POLIRAN
+          </span>
 
-          <section className="mt-5 rounded-2xl bg-white p-2.5 shadow-card-clean sm:mt-7 sm:p-4" aria-label="Pencarian dan filter lowongan">
-            <div className="flex flex-col gap-3 lg:flex-row">
-              <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  className="h-12 w-full rounded-xl bg-surface-container-low pl-11 pr-4 text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-primary-container/15"
-                  placeholder="Cari posisi, perusahaan, atau kota"
-                  aria-label="Cari lowongan"
-                />
-              </div>
-              <button type="button" onClick={() => setFiltersOpen((open) => !open)} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#132238] px-5 text-sm font-semibold text-white lg:hidden">
-                <SlidersHorizontal className="h-4 w-4" /> Filter
-              </button>
-              <div className={`${filtersOpen ? "grid" : "hidden"} grid-cols-1 gap-3 sm:grid-cols-2 lg:flex lg:flex-none`}>
-                <label className="relative">
-                  <span className="sr-only">Jenis pekerjaan</span>
-                  <select value={employment} onChange={(event) => setEmployment(event.target.value as (typeof EMPLOYMENT_OPTIONS)[number])} className="h-12 w-full min-w-40 appearance-none rounded-xl bg-surface-container-low px-4 pr-9 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-primary-container/15 lg:w-44">
-                    {EMPLOYMENT_OPTIONS.map((option) => <option key={option} value={option}>{option === "Semua" ? "Semua jenis" : option}</option>)}
-                  </select>
-                </label>
-                <label className="relative">
-                  <span className="sr-only">Pengalaman</span>
-                  <select value={experience} onChange={(event) => setExperience(event.target.value as (typeof EXPERIENCE_OPTIONS)[number])} className="h-12 w-full min-w-40 appearance-none rounded-xl bg-surface-container-low px-4 pr-9 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-primary-container/15 lg:w-48">
-                    {EXPERIENCE_OPTIONS.map((option) => <option key={option} value={option}>{option === "Semua" ? "Semua pengalaman" : option}</option>)}
-                  </select>
-                </label>
-                <label className="relative">
-                  <span className="sr-only">Lokasi</span>
-                  <select value={location} onChange={(event) => setLocation(event.target.value)} className="h-12 w-full min-w-40 appearance-none rounded-xl bg-surface-container-low px-4 pr-9 text-sm text-slate-700 outline-none focus:ring-2 focus:ring-primary-container/15 lg:w-48">
-                    {LOCATION_OPTIONS.map((option) => <option key={option} value={option}>{option === "Semua" ? "Semua lokasi" : option}</option>)}
-                  </select>
-                </label>
-              </div>
-              {(query || employment !== "Semua" || experience !== "Semua" || location !== "Semua") && <button type="button" onClick={clearFilters} className="inline-flex h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-slate-500 hover:bg-surface-container-low hover:text-primary"><X className="h-4 w-4" /> Reset</button>}
-            </div>
-          </section>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0b1c30] sm:text-4xl">
+            Temukan pekerjaan yang sesuai
+          </h1>
 
-          <div className="mt-6 flex items-end justify-between gap-4 sm:mt-8">
-            <div>
-              <h2 className="text-lg font-bold text-[#0b1c30] sm:text-xl">Lowongan terbaru</h2>
-              <p className="mt-1 text-xs text-on-surface-variant">{filteredJobs.length} posisi tersedia</p>
-            </div>
-            <div className="hidden items-center gap-2 text-xs text-slate-500 sm:flex"><Clock3 className="h-4 w-4" />Diperbarui berkala</div>
-          </div>
-
-          {filteredJobs.length > 0 ? (
-            <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">
-              {filteredJobs.map((job) => <JobCard key={job.id} job={job} />)}
-            </div>
-          ) : (
-            <div className="mt-4 rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-100">
-              <Search className="mx-auto h-8 w-8 text-slate-300" />
-              <h2 className="mt-3 font-bold text-slate-900">Lowongan tidak ditemukan</h2>
-              <p className="mt-1 text-sm text-slate-500">Coba ubah kata kunci atau filter pencarian.</p>
-              <button type="button" onClick={clearFilters} className="mt-5 rounded-full bg-[#132238] px-5 py-2.5 text-xs font-semibold text-white">Reset pencarian</button>
-            </div>
-          )}
+          <p className="mt-2 text-xs leading-relaxed text-on-surface-variant sm:mt-3 sm:text-base">
+            Jelajahi lowongan dari perusahaan mitra yang sedang mencari talenta baru.
+          </p>
         </div>
-      </main>
-    </>
+
+        {/* SEARCH BAR — COMPACT PILL */}
+       <section
+  className="mt-5 rounded-full bg-[#132238] p-0.5 sm:p-0.5 shadow-card-clean"
+  aria-label="Pencarian lowongan pekerjaan"
+>
+          <form
+            onSubmit={(event) => event.preventDefault()}
+            className="flex h-12 w-full items-center gap-1 rounded-full bg-white p-1 sm:h-16 sm:gap-1.5 sm:p-1.5"
+          >
+            {/* INPUT */}
+            <div className="relative flex min-w-0 flex-1 items-center">
+              <Search
+                className="pointer-events-none absolute left-3 h-[18px] w-[18px] shrink-0 text-slate-400 sm:left-5 sm:h-5 sm:w-5"
+                aria-hidden="true"
+              />
+
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="h-full min-w-0 w-full border-0 bg-transparent py-0 pl-10 pr-2 text-sm text-slate-700 outline-none ring-0 placeholder:text-slate-400 focus:outline-none focus:ring-0 sm:pl-14 sm:pr-3 sm:text-base"
+                placeholder="Cari lowongan pekerjaan..."
+                aria-label="Cari lowongan pekerjaan"
+              />
+
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className="mr-2 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  aria-label="Hapus kata kunci pencarian"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
+            </div>
+
+            {/* SEARCH BUTTON */}
+            <button
+              type="submit"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#F59E0B] px-4 text-sm font-semibold text-[#132238] transition-colors hover:bg-[#FBBF24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] focus-visible:ring-offset-2 sm:h-12 sm:gap-2 sm:px-6 sm:text-base"
+            >
+              <Search
+                className="h-[17px] w-[17px] shrink-0 sm:h-[18px] sm:w-[18px]"
+                aria-hidden="true"
+              />
+              <span>Cari</span>
+            </button>
+          </form>
+        </section>
+
+        {/* MOBILE FILTER STRIP — MINIMAL SCROLL */}
+        <section
+          className="mt-3 flex items-center gap-2 overflow-x-auto pb-1 sm:hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="Filter cepat lowongan"
+        >
+          <button
+            type="button"
+            onClick={() => openMobileSheet("all")}
+            className={mobileChipClass(activeFilterCount > 0)}
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Filter</span>
+            {activeFilterCount > 0 && (
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[10px] font-bold text-[#132238]">
+                {activeFilterCount}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openMobileSheet("lokasi")}
+            className={mobileChipClass(location !== "Semua")}
+          >
+            <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{location === "Semua" ? "Lokasi" : location}</span>
+            <ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openMobileSheet("jenis")}
+            className={mobileChipClass(employment !== "Semua")}
+          >
+            <BriefcaseBusiness className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{employment === "Semua" ? "Jenis Kerja" : employment}</span>
+            <ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openMobileSheet("pengalaman")}
+            className={mobileChipClass(experience !== "Semua")}
+          >
+            <span>{experience === "Semua" ? "Pengalaman" : experience}</span>
+            <ChevronDown className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+          </button>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 whitespace-nowrap"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Reset
+            </button>
+          )}
+        </section>
+
+        {/* FILTER — TETAP TERPISAH (DESKTOP & TABLET) */}
+        <section
+          className="mt-5 hidden grid-cols-1 gap-3 sm:grid sm:grid-cols-3 sm:gap-4"
+          aria-label="Filter lowongan pekerjaan"
+        >
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Jenis pekerjaan
+            </span>
+
+            <select
+              value={employment}
+              onChange={(event) =>
+                setEmployment(
+                  event.target.value as (typeof EMPLOYMENT_OPTIONS)[number]
+                )
+              }
+              className="h-11 appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-slate-700 outline-none transition-all focus:border-[#132238] focus:ring-2 focus:ring-[#132238]/15"
+            >
+              {EMPLOYMENT_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option === "Semua" ? "Semua jenis" : option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Pengalaman
+            </span>
+
+            <select
+              value={experience}
+              onChange={(event) =>
+                setExperience(
+                  event.target.value as (typeof EXPERIENCE_OPTIONS)[number]
+                )
+              }
+              className="h-11 appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-slate-700 outline-none transition-all focus:border-[#132238] focus:ring-2 focus:ring-[#132238]/15"
+            >
+              {EXPERIENCE_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option === "Semua" ? "Semua pengalaman" : option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="flex flex-col gap-1.5">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Lokasi
+            </span>
+
+            <select
+              value={location}
+              onChange={(event) => setLocation(event.target.value)}
+              className="h-11 appearance-none rounded-lg border border-slate-200 bg-white px-3 pr-9 text-slate-700 outline-none transition-all focus:border-[#132238] focus:ring-2 focus:ring-[#132238]/15"
+            >
+              {LOCATION_OPTIONS.map((option) => (
+                <option key={option} value={option}>
+                  {option === "Semua" ? "Semua lokasi" : option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex h-11 items-center justify-center self-start rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition-colors hover:bg-[#132238] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] focus-visible:ring-offset-1 sm:col-span-3 lg:col-span-1"
+            >
+              <X className="mr-1.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              Reset
+            </button>
+          )}
+        </section>
+
+        {/* JOB LIST HEADER */}
+        <div className="mt-6 flex items-end justify-between gap-4 sm:mt-8">
+          <div>
+            <h2 className="text-lg font-bold text-[#0b1c30] sm:text-xl">
+              Lowongan terbaru
+            </h2>
+
+            <p className="mt-1 text-xs text-on-surface-variant">
+              {filteredJobs.length} posisi tersedia
+            </p>
+          </div>
+
+          <div className="hidden items-center gap-2 text-xs text-slate-500 sm:flex">
+            <Clock3 className="h-4 w-4" />
+            Diperbarui berkala
+          </div>
+        </div>
+
+        {/* JOB LIST */}
+        {filteredJobs.length > 0 ? (
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:mt-4 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
+            {filteredJobs.map((job) => (
+              <JobCard
+                key={job.id}
+                job={job}
+                isBookmarked={bookmarkedIds.has(job.id)}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="mt-4 rounded-2xl bg-white p-10 text-center shadow-sm ring-1 ring-slate-100">
+            <Search className="mx-auto h-8 w-8 text-slate-300" />
+
+            <h2 className="mt-3 font-bold text-slate-900">
+              Lowongan tidak ditemukan
+            </h2>
+
+            <p className="mt-1 text-sm text-slate-500">
+              Coba ubah kata kunci atau filter pencarian.
+            </p>
+
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="mt-5 rounded-full bg-[#132238] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#243B53]"
+            >
+              Reset pencarian
+            </button>
+          </div>
+        )}
+      </div>
+
+      {showFloatingFilter && !sheetOpen && (
+        <button
+          type="button"
+          onClick={() => openMobileSheet("lokasi")}
+          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-full bg-[#132238] px-4 py-2.5 text-xs font-semibold text-white shadow-lg ring-1 ring-white/15 transition active:scale-95 sm:hidden"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Filter & Lokasi</span>
+          {activeFilterCount > 0 && (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#F59E0B] px-1 text-[10px] font-bold text-[#132238]">
+              {activeFilterCount}
+            </span>
+          )}
+        </button>
+      )}
+
+      <MobileFilterSheet
+        open={sheetOpen}
+        focusSection={sheetFocus}
+        employment={employment}
+        experience={experience}
+        location={location}
+        activeFilterCount={activeFilterCount}
+        resultCount={filteredJobs.length}
+        onEmploymentChange={setEmployment}
+        onExperienceChange={setExperience}
+        onLocationChange={setLocation}
+        onReset={clearSelectFilters}
+        onClose={() => setSheetOpen(false)}
+      />
+    </main>
   );
 }

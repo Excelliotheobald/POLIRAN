@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { LogOut, User, ChevronDown, Menu, X, ChevronRight } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Beranda" },
@@ -14,39 +15,144 @@ const NAV_LINKS = [
 
 function MainHeader() {
   const [scrolled, setScrolled] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const [user, setUser] = useState<{
+    name: string;
+    email: string;
+    role: string;
+    hasProfile: boolean;
+    profileComplete: boolean;
+  } | null>(null);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-  const isHomePage = mounted && pathname === "/";
+  const isHomePage = pathname === "/";
+  const router = useRouter();
 
-  // Cek login dari sessionStorage
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+  const mobileMenuRef = useRef<HTMLDivElement>(null);
+  const dropdownTriggerRef = useRef<HTMLButtonElement>(null);
+  const mobileMenuTriggerRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedElementRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      // Cek sessionStorage dulu (login biasa)
-      const userStr = sessionStorage.getItem("poliranLoggedInUser");
-      if (userStr) {
-        setIsLoggedIn(true);
-        return;
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.user) {
+          setUser({
+            name: data.user.name,
+            email: data.user.email,
+            role: data.user.role,
+            hasProfile: data.user.hasProfile,
+            profileComplete: data.user.profileComplete,
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const handleLogout = async () => {
+    const res = await fetch("/api/logout", { method: "POST" });
+    if (res.ok) {
+      setUser(null);
+      router.push("/");
+      router.refresh();
+    }
+  };
+
+  const handleProfileClick = () => {
+    if (user?.role === "JOB_SEEKER") {
+      router.push("/profil");
+    } else if (user?.role === "COMPANY") {
+      router.push("/dashboard/perusahaan/profil");
+    }
+    setDropdownOpen(false);
+    setMobileMenuOpen(false);
+  };
+
+  const closeDropdown = useCallback(() => {
+    setDropdownOpen(false);
+  }, []);
+
+  const closeMobileMenu = useCallback(() => {
+    setMobileMenuOpen(false);
+    mobileMenuTriggerRef.current?.focus();
+  }, []);
+
+  const toggleDropdown = useCallback(() => {
+    setDropdownOpen((prev) => !prev);
+  }, []);
+
+  const toggleMobileMenu = useCallback(() => {
+    const nextOpen = !mobileMenuOpen;
+    setMobileMenuOpen(nextOpen);
+    if (nextOpen) {
+      lastFocusedElementRef.current = document.activeElement as HTMLElement;
+    } else if (lastFocusedElementRef.current) {
+      lastFocusedElementRef.current.focus();
+    }
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(target) &&
+        !dropdownTriggerRef.current?.contains(target)
+      ) {
+        closeDropdown();
       }
-      
-      // Cek remember me cookie (30 hari)
-      const cookies = document.cookie.split("; ");
-      const rememberMeCookie = cookies.find(row => row.startsWith("poliran_remember_me="));
-      if (rememberMeCookie) {
-        // Kalau ada cookie remember me, coba ambil user dari localStorage
-        const savedUser = localStorage.getItem("poliranLoggedInUser");
-        if (savedUser) {
-          sessionStorage.setItem("poliranLoggedInUser", savedUser);
-          setIsLoggedIn(true);
+      if (
+        mobileMenuRef.current &&
+        !mobileMenuRef.current.contains(target) &&
+        !mobileMenuTriggerRef.current?.contains(target)
+      ) {
+        closeMobileMenu();
+      }
+    };
+    document.addEventListener("click", handleOutsideClick);
+    return () => document.removeEventListener("click", handleOutsideClick);
+  }, [closeDropdown, closeMobileMenu]);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (dropdownOpen) closeDropdown();
+        if (mobileMenuOpen) closeMobileMenu();
+      }
+      if (e.key === "Tab" && dropdownOpen && dropdownRef.current) {
+        const focusableElements = dropdownRef.current.querySelectorAll<
+          HTMLElement
+        >('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        if (e.shiftKey && document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement?.focus();
+        } else if (!e.shiftKey && document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement?.focus();
         }
       }
-    }
-  }, []);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMounted(true);
-  }, []);
+      if (e.key === "Tab" && mobileMenuOpen && mobileMenuRef.current) {
+        const focusableElements = mobileMenuRef.current.querySelectorAll<
+          HTMLElement
+        >('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        const firstElement = focusableElements[0];
+        const lastElement = focusableElements[focusableElements.length - 1];
+        if (e.shiftKey && document.activeElement === firstElement) {
+          e.preventDefault();
+          lastElement?.focus();
+        } else if (!e.shiftKey && document.activeElement === lastElement) {
+          e.preventDefault();
+          firstElement?.focus();
+        }
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [dropdownOpen, mobileMenuOpen, closeDropdown, closeMobileMenu]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -55,101 +161,327 @@ function MainHeader() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
+  const getInitials = (name: string) => {
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase()
+      .slice(0, 2);
+  };
+
+  const headerBg = isHomePage
+    ? scrolled
+      ? "bg-[#0f1f38]/95 backdrop-blur-lg border-b border-slate-700/40"
+      : "bg-transparent backdrop-blur-0 border-b border-transparent"
+    : "bg-[#0A192F] border-b border-slate-800";
+
+  const navLinkClass = (isActive: boolean) =>
+    `relative min-h-11 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+      isActive
+        ? "text-white font-semibold"
+        : isHomePage
+        ? "text-slate-200 hover:text-amber-400"
+        : "text-slate-200 hover:text-amber-400"
+    }`;
+
+  const mobileNavLinkClass = (isActive: boolean) =>
+    `block w-full py-3 px-4 text-base font-medium rounded-lg transition-colors ${
+      isActive
+        ? "bg-amber-500/10 text-amber-400 font-semibold"
+        : "text-slate-300 hover:bg-slate-800/50 hover:text-white"
+    }`;
+
+  const userMenuButtonClass =
+    "flex items-center gap-2 px-3 py-2 rounded-full transition-all duration-150 bg-white hover:bg-slate-50 border border-slate-100 text-slate-950 shadow-sm min-h-[44px]";
+
+  const userRoleBadgeClass = user?.role === "JOB_SEEKER"
+    ? "bg-amber-50 text-amber-700"
+    : "bg-blue-50 text-blue-700";
+
+  const userRoleLabel = user?.role === "JOB_SEEKER" ? "Pelamar" : "Perusahaan";
+
+  const loginLinkClass = isHomePage
+    ? "text-white border border-white/80 hover:bg-white/10 hover:border-white"
+    : "text-white border border-white/30 hover:bg-white/10 hover:border-white/50";
+
+  const registerLinkClass = isHomePage
+    ? "bg-[#0b172a] hover:bg-[#07101e] border border-slate-700"
+    : "bg-white/10 hover:bg-white/20 border border-white/30";
+
   return (
     <header
       data-purpose="site-navigation"
       suppressHydrationWarning
-      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-500 ease-out ${
-        isHomePage
-          ? scrolled
-            ? "bg-[#0f1f38]/95 backdrop-blur-lg border-b border-slate-700/40"
-            : "bg-transparent backdrop-blur-0 border-b border-transparent"
-          : "bg-[#0A192F] border-b border-slate-800"
-      }`}
+      className={`fixed inset-x-0 top-0 z-50 transition-[background-color,backdrop-filter,border-color] duration-500 ease-out ${headerBg}`}
+      role="banner"
     >
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 h-20 flex items-center justify-between">
         {/* Brand Logo & Identity */}
-        <Link className="flex items-center gap-3" href="/">
-          <div>
-            <img src="polri.png" alt="Polri Emblem" className="w-12 h-12" />
+        <Link
+          className="flex items-center gap-3 flex-shrink-0"
+          href="/"
+          aria-label="POLIRAN - Kembali ke beranda"
+        >
+          <div className="flex-shrink-0">
+            <img
+              src="/polri.png"
+              alt=""
+              className="w-10 h-10"
+              aria-hidden="true"
+            />
           </div>
-          <div className={`w-px h-12 mx-2 aria-hidden ${isHomePage ? "bg-white/40" : "bg-white/20"}`} />
-          <div className="flex flex-col justify-center h-12">
-            <span className="text-xl font-extrabold tracking-wider text-white leading-none">
+          <div
+            className={`w-px h-10 mx-2 aria-hidden ${
+              isHomePage ? "bg-white/40" : "bg-white/20"
+            } hidden sm:block`}
+          />
+          <div className="flex flex-col justify-center h-10 hidden sm:flex">
+            <span className="text-lg font-extrabold tracking-wider text-white leading-none">
               POLIRAN
             </span>
-            <span className="text-[11px] font-medium text-slate-300 tracking-wide mt-1">
+            <span className="text-[10px] font-medium text-slate-300 tracking-wide mt-0.5">
               Polisi Peduli Pengangguran
             </span>
           </div>
         </Link>
 
-        {/* Center Navigation Links */}
-        <nav className="hidden md:flex items-center space-x-8 text-sm font-medium">
+        {/* Center Navigation Links - Desktop */}
+        <nav
+          className="hidden lg:flex items-center gap-2"
+          aria-label="Navigasi utama"
+        >
           {NAV_LINKS.map((link) => {
             const isActive = pathname === link.href;
             return (
               <Link
                 key={link.label}
-                className={`relative py-1 flex items-center space-x-1.5 transition-colors ${
-                  isActive
-                    ? "text-white font-semibold"
-                    : isHomePage
-                      ? "text-slate-200 hover:text-amber-400"
-                      : "text-slate-200 hover:text-amber-400"
-                }`}
+                className={navLinkClass(isActive)}
                 href={link.href}
+                aria-current={isActive ? "page" : undefined}
               >
-                <span className={isActive ? "font-semibold text-white" : ""}>{link.label}</span>
+                {link.label}
               </Link>
             );
           })}
         </nav>
 
-        {/* Right Action CTA Buttons */}
-        <div className="flex items-center space-x-3.5">
-          {isLoggedIn ? (
-            // Tombol Logout saat sudah login
-            <button
-              className={`px-5 py-2 text-xs font-semibold rounded-full transition-all duration-150 bg-white/10 hover:bg-white/20 border border-white/30 hover:border-white/50 text-white`}
-              onClick={() => {
-                // Hapus session, local storage, dan cookie remember me
-                sessionStorage.removeItem("poliranLoggedInUser");
-                localStorage.removeItem("poliranLoggedInUser");
-                document.cookie = `poliran_remember_me=; max-age=0; path=/`;
-                window.location.href = "/login";
-              }}
-            >
-              Logout
-            </button>
+        {/* Right Action CTA Buttons - Desktop */}
+        <div className="hidden lg:flex items-center gap-3">
+          {user ? (
+            <div className="relative user-menu" ref={dropdownRef}>
+              <button
+                ref={dropdownTriggerRef}
+                onClick={toggleDropdown}
+                className={userMenuButtonClass}
+                aria-label={`Menu pengguna, ${user.name}`}
+                aria-expanded={dropdownOpen}
+                aria-haspopup="menu"
+              >
+                <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-slate-950 font-bold flex-shrink-0">
+                  {user.hasProfile ? (
+                    <User className="w-5 h-5" aria-hidden="true" />
+                  ) : (
+                    <span className="text-sm">{getInitials(user.name)}</span>
+                  )}
+                </div>
+                <span className="hidden sm:block text-sm font-medium truncate max-w-[120px]">
+                  {user.name}
+                </span>
+                <ChevronDown
+                  className={`w-4 h-4 flex-shrink-0 transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {dropdownOpen && (
+                <div
+                  className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-lg border border-slate-100 py-2 z-50 animate-in fade-in-0 zoom-in-95"
+                  role="menu"
+                  aria-orientation="vertical"
+                >
+                  <div className="px-4 py-3 border-b border-slate-100">
+                    <p className="text-sm font-semibold text-slate-900 truncate">
+                      {user.name}
+                    </p>
+                    <p className="text-xs text-slate-500 truncate mt-0.5">
+                      {user.email}
+                    </p>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-2 ${userRoleBadgeClass}`}>
+                      {userRoleLabel}
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleProfileClick}
+                    className="w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 min-h-[44px]"
+                    role="menuitem"
+                  >
+                    <User className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                    Profil
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 min-h-[44px]"
+                    role="menuitem"
+                  >
+                    <LogOut className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                    Keluar
+                  </button>
+                </div>
+              )}
+            </div>
           ) : (
-            // Tombol Masuk & Daftar saat belum login
             <>
               <Link
-                className={`px-5 py-2 text-xs font-semibold rounded-full transition-all duration-150 ${
-                  isHomePage
-                    ? "text-white border border-white/80 hover:bg-white/10 hover:border-white"
-                    : "text-white border border-white/30 hover:bg-white/10 hover:border-white/50"
-                }`}
+                className={`px-5 py-2.5 text-xs font-semibold rounded-full transition-all duration-150 min-h-[44px] flex items-center justify-center ${loginLinkClass}`}
                 href="/login"
               >
                 Masuk
               </Link>
               <Link
-                className={`px-5 py-2 text-xs font-semibold text-white rounded-full shadow-md flex items-center space-x-1.5 hover:shadow-lg transition-all duration-150 ${
-                  isHomePage
-                    ? "bg-[#0b172a] hover:bg-[#07101e] border border-slate-700"
-                    : "bg-white/10 hover:bg-white/20 border border-white/30"
-                }`}
+                className={`px-5 py-2.5 text-xs font-semibold text-white rounded-full shadow-md flex items-center space-x-1.5 hover:shadow-lg transition-all duration-150 min-h-[44px] ${registerLinkClass}`}
                 href="/register"
               >
-                <i className="fa-solid fa-user-plus text-[11px] text-white" />
+                <i className="fa-solid fa-user-plus text-[11px] text-white" aria-hidden="true" />
                 <span>Daftar</span>
               </Link>
             </>
           )}
         </div>
+
+        {/* Mobile Menu Trigger */}
+        <button
+          ref={mobileMenuTriggerRef}
+          onClick={toggleMobileMenu}
+          className="lg:hidden flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors min-h-[44px] min-w-[44px]"
+          aria-label={mobileMenuOpen ? "Tutup menu navigasi" : "Buka menu navigasi"}
+          aria-expanded={mobileMenuOpen}
+          aria-controls="mobile-menu"
+          type="button"
+        >
+          {mobileMenuOpen ? (
+            <X className="w-6 h-6" aria-hidden="true" />
+          ) : (
+            <Menu className="w-6 h-6" aria-hidden="true" />
+          )}
+        </button>
       </div>
+
+      {/* Mobile Navigation Menu - Always rendered, animated with transform */}
+      <div
+        id="mobile-menu"
+        ref={mobileMenuRef}
+        className="lg:hidden fixed inset-y-0 right-0 z-50 w-full max-w-sm bg-[#091526] transition-transform duration-300 ease-out"
+        role="navigation"
+        aria-label="Menu navigasi mobile"
+        style={{
+          transform: mobileMenuOpen ? "translateX(0)" : "translateX(100%)",
+        }}
+      >
+        <div className="flex h-full flex-col">
+          {/* Mobile Menu Header with Back Button */}
+          <div className="flex items-center justify-between px-4 py-4 border-b border-slate-800">
+            <div className="flex items-center gap-3">
+              <img
+                src="/polri.png"
+                alt=""
+                className="w-8 h-8"
+                aria-hidden="true"
+              />
+              <span className="text-lg font-extrabold tracking-wider text-white leading-none">
+                POLIRAN
+              </span>
+            </div>
+            <button
+              onClick={closeMobileMenu}
+              className="flex items-center justify-center w-10 h-10 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/50 transition-colors min-h-[44px] min-w-[44px]"
+              aria-label="Tutup menu navigasi"
+              type="button"
+            >
+              <ChevronRight className="w-6 h-6" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Mobile Menu Content */}
+          <div className="flex-1 overflow-y-auto px-4 py-6">
+            <nav aria-label="Navigasi utama mobile">
+              <ul className="space-y-1" role="list">
+                {NAV_LINKS.map((link) => {
+                  const isActive = pathname === link.href;
+                  return (
+                    <li key={link.label}>
+                      <Link
+                        className={mobileNavLinkClass(isActive)}
+                        href={link.href}
+                        onClick={closeMobileMenu}
+                        aria-current={isActive ? "page" : undefined}
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+
+            <div className="mt-8 pt-6 border-t border-slate-800 space-y-3">
+              {user ? (
+                <div className="space-y-3">
+                  <div className="px-2">
+                    <p className="text-sm font-semibold text-white">{user.name}</p>
+                    <p className="text-xs text-slate-400 truncate mt-0.5">{user.email}</p>
+                    <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-2 ${userRoleBadgeClass}`}>
+                      {userRoleLabel}
+                    </span>
+                  </div>
+                  <button
+                    onClick={handleProfileClick}
+                    className="w-full px-4 py-3 text-left text-base text-slate-300 hover:bg-slate-800/50 hover:text-white rounded-lg flex items-center gap-3 transition-colors min-h-[48px]"
+                  >
+                    <User className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                    Profil
+                  </button>
+                  <button
+                    onClick={handleLogout}
+                    className="w-full px-4 py-3 text-left text-base text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-lg flex items-center gap-3 transition-colors min-h-[48px]"
+                  >
+                    <LogOut className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                    Keluar
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <Link
+                    className={`w-full px-4 py-3 text-base font-semibold rounded-lg text-center transition-colors min-h-[48px] ${loginLinkClass}`}
+                    href="/login"
+                    onClick={closeMobileMenu}
+                  >
+                    Masuk
+                  </Link>
+                  <Link
+                    className={`w-full px-4 py-3 text-base font-semibold text-white rounded-lg shadow-md flex items-center justify-center space-x-2 hover:shadow-lg transition-all min-h-[48px] ${registerLinkClass}`}
+                    href="/register"
+                    onClick={closeMobileMenu}
+                  >
+                    <i className="fa-solid fa-user-plus text-sm text-white" aria-hidden="true" />
+                    <span>Daftar</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Menu Backdrop */}
+      {mobileMenuOpen && (
+        <div
+        className="lg:hidden fixed inset-0 z-40 bg-black/50 transition-opacity duration-200"
+          style={{ opacity: 1 }}
+          onClick={closeMobileMenu}
+          aria-hidden="true"
+        />
+      )}
     </header>
   );
 }

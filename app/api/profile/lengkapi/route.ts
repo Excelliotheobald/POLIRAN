@@ -11,7 +11,16 @@ type CompleteProfileBody = {
   rt?: string;
   rw?: string;
   alamat?: string;
-  interests?: number[];
+  address?: string;
+  district?: string;
+  village?: string;
+  educationLevel?: string;
+  educationMajor?: string;
+  desiredWorkField?: string;
+  employmentStatus?: string;
+  jobSeekingStatus?: string;
+  skills?: string[];
+  interests?: Array<number | string>;
 };
 
 export async function POST(request: Request) {
@@ -35,6 +44,15 @@ export async function POST(request: Request) {
     rt,
     rw,
     alamat,
+    address,
+    district,
+    village,
+    educationLevel,
+    educationMajor,
+    desiredWorkField,
+    employmentStatus,
+    jobSeekingStatus,
+    skills,
     interests,
   } = body;
 
@@ -85,11 +103,17 @@ export async function POST(request: Request) {
           nik,
           provinsi,
           kota,
-          district: kecamatan,
-          village: kelurahan,
+          district: district ?? kecamatan,
+          village: village ?? kelurahan,
           rt,
           rw,
-          address: alamat,
+          address: address ?? alamat,
+          educationLevel,
+          educationMajor,
+          desiredWorkField,
+          employmentStatus,
+          jobSeekingStatus,
+          skills: skills ?? existingProfile.skills,
           interests: interests.map(String),
         },
         select: { id: true, nik: true },

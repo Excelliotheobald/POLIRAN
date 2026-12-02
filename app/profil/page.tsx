@@ -7,22 +7,18 @@ import Image from "next/image";
 import {
   Edit,
   ChevronLeft,
-  CheckCircle2,
   AlertCircle,
-  Clock,
   X,
   ChevronDown,
   ShieldCheck,
   MapPin,
-  MapPinned,
   BriefcaseBusiness,
   Sparkles,
   Camera,
-  ContactRound,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 import PoliranStrip from "@/components/PoliranStrip";
-import HelpPopup from "@/components/HelpPopup";
 import { getInterestLabel } from "@/lib/profile-options";
 
 interface PelamarProfile {
@@ -64,6 +60,7 @@ interface ProfileField {
   type?: "text" | "textarea";
   colSpan?: 2;
   options?: readonly string[];
+  readonly?: boolean;
 }
 
 interface ProfileSection {
@@ -78,9 +75,9 @@ const SECTIONS: ProfileSection[] = [
     label: "Identitas",
     fields: [
       { key: "name", label: "Nama Lengkap" },
-      { key: "nik", label: "NIK" },
-      { key: "email", label: "Email", type: "text" },
-      { key: "phone", label: "Telepon" },
+      { key: "nik", label: "NIK", readonly: true },
+      { key: "email", label: "Email", type: "text", readonly: true },
+      { key: "phone", label: "Telepon", readonly: true },
     ],
   },
   {
@@ -98,12 +95,6 @@ const SECTIONS: ProfileSection[] = [
   },
 ];
 
-const VERIFICATION_ITEMS = [
-  { key: "nik", label: "Data Identitas", icon: ContactRound, check: (p: PelamarProfile | null) => !!p?.nik },
-  { key: "domisili", label: "Data Domisili", icon: MapPinned, check: (p: PelamarProfile | null) => !!p?.provinsi && !!p?.kota },
-  { key: "keahlian", label: "Keahlian & Minat", icon: Sparkles, check: (p: PelamarProfile | null) => (p?.skills?.length ?? 0) + (p?.interests?.length ?? 0) > 0 },
-];
-
 export default function ProfilPelamarPage() {
   const router = useRouter();
   const [user, setUser] = useState<UserData | null>(null);
@@ -112,6 +103,7 @@ export default function ProfilPelamarPage() {
   const [editData, setEditData] = useState<ProfileEditData>({});
   const [saving, setSaving] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     identitas: true,
@@ -178,6 +170,18 @@ export default function ProfilPelamarPage() {
     reader.readAsDataURL(file);
   };
 
+  const handlePhotoDelete = () => {
+    if (!user?.id) return;
+    try {
+      window.localStorage.removeItem(`poliran-profile-photo-${user.id}`);
+      setProfilePhoto(null);
+      toast.success("Foto profil berhasil dihapus.");
+    } catch {
+      toast.error("Gagal menghapus foto profil.");
+    }
+    setPhotoModalOpen(false);
+  };
+
   const handleEdit = (field: string, value: string | string[]) => {
     setEditData((prev) => ({ ...prev, [field]: value }));
   };
@@ -238,21 +242,6 @@ export default function ProfilPelamarPage() {
     setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const getVerificationStatus = (status: string) => {
-    switch (status) {
-      case "VERIFIED":
-        return { label: "Terverifikasi", color: "bg-emerald-50 text-emerald-700 border-emerald-100", dot: "bg-emerald-400", text: "text-emerald-600", icon: CheckCircle2 };
-      case "PENDING":
-        return { label: "Menunggu Verifikasi", color: "bg-amber-50 text-amber-700 border-amber-100", dot: "bg-amber-400", text: "text-amber-600", icon: Clock };
-      case "NEEDS_REVISION":
-        return { label: "Perlu Revisi", color: "bg-blue-50 text-blue-700 border-blue-100", dot: "bg-blue-400", text: "text-blue-600", icon: AlertCircle };
-      case "REJECTED":
-        return { label: "Ditolak", color: "bg-red-50 text-red-700 border-red-100", dot: "bg-red-400", text: "text-red-600", icon: X };
-      default:
-        return { label: "Belum Diverifikasi", color: "bg-slate-50 text-slate-700 border-slate-100", dot: "bg-slate-400", text: "text-slate-600", icon: ShieldCheck };
-    }
-  };
-
   if (loading) {
     return (
       <main className="min-h-screen flex flex-col bg-[#f8fafc] relative overflow-x-hidden">
@@ -283,8 +272,6 @@ export default function ProfilPelamarPage() {
   }
 
   const profile = user.profile;
-  const verification = profile ? getVerificationStatus(profile.verificationStatus) : getVerificationStatus("");
-  const VerificationIcon = verification.icon;
 
   const getValue = (key: string) => {
     if (key === "name") return user.name;
@@ -364,7 +351,7 @@ export default function ProfilPelamarPage() {
               <div className="relative z-10 flex min-h-[200px] flex-col items-start gap-5 p-5 sm:p-7 md:min-h-[204px] md:flex-row md:items-center md:gap-6 md:px-9">
                 <div className="flex w-full min-w-0 items-center gap-4 md:w-auto md:shrink-0 md:gap-6">
                   <div className="relative h-[92px] w-[92px] shrink-0 sm:h-[112px] sm:w-[112px] md:h-[128px] md:w-[128px]">
-                    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-4 border-white/25 bg-[#f59b2f] text-3xl font-extrabold text-white shadow-[0_8px_18px_rgba(0,0,0,0.18)] sm:text-4xl">
+                    <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-4 border-black bg-black text-3xl font-extrabold text-white shadow-[0_8px_18px_rgba(0,0,0,0.18)] sm:text-4xl">
                       {profilePhoto ? (
                         <Image
                           src={profilePhoto}
@@ -377,8 +364,8 @@ export default function ProfilPelamarPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => photoInputRef.current?.click()}
-                      aria-label="Ganti foto profil"
+                      onClick={() => setPhotoModalOpen(true)}
+                      aria-label={profilePhoto ? "Ubah foto profil" : "Tambah foto profil"}
                       className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#132238] bg-white text-[#132238] shadow-md transition-colors hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#132238]"
                     >
                       <Camera className="h-4 w-4" aria-hidden="true" />
@@ -406,31 +393,28 @@ export default function ProfilPelamarPage() {
                       <BriefcaseBusiness className="h-3.5 w-3.5" aria-hidden="true" />
                       Pelamar Kerja
                     </span>
-                    <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${user.profileComplete ? "border-emerald-300/35 bg-emerald-400/15 text-emerald-100" : "border-amber-300/35 bg-amber-300/15 text-amber-100"}`}>
-                      <VerificationIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {user.profileComplete ? "Profil Lengkap" : "Profil Belum Lengkap"}
-                    </span>
                   </div>
-                  <p className="mt-3 text-sm text-slate-300">Siap untuk melamar pekerjaan impianmu! ✨</p>
                 </div>
 
                 <div className="w-full shrink-0 md:absolute md:right-9 md:top-7 md:z-20 md:w-auto">
                     {editing ? (
-                      <>
-                        <button type="button"
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
                           onClick={cancelEdit}
-                          className="px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-white/10 hover:bg-white/20 border border-white/30 rounded-md transition-colors whitespace-nowrap sm:flex-1 sm:text-center focus-visible:ring-2 focus-visible:ring-white outline-none"
+                          className="min-h-11 px-5 text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 focus-visible:ring-offset-2"
                         >
                           Batal
                         </button>
-                        <button type="button"
+                        <button
+                          type="button"
                           onClick={saveProfile}
                           disabled={saving}
-                          className="min-h-11 px-4 text-xs sm:text-sm font-bold text-[#132238] bg-amber-500 hover:bg-amber-400 active:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-60 rounded-lg transition-all duration-150 whitespace-nowrap sm:flex-1 sm:text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#132238] shadow-sm"
+                          className="min-h-11 px-5 text-sm font-semibold text-white bg-[#132238] hover:bg-[#0f1a2e] active:bg-[#0a1424] disabled:cursor-not-allowed disabled:opacity-50 rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-white shadow-sm"
                         >
                           {saving ? "Menyimpan…" : "Simpan perubahan"}
                         </button>
-                      </>
+                      </div>
                     ) : (
                       <button
                         type="button"
@@ -448,17 +432,12 @@ export default function ProfilPelamarPage() {
                       <BriefcaseBusiness className="h-3.5 w-3.5" aria-hidden="true" />
                       Pelamar Kerja
                     </span>
-                    <span className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold ${user.profileComplete ? "border-emerald-300/35 bg-emerald-400/15 text-emerald-100" : "border-amber-300/35 bg-amber-300/15 text-amber-100"}`}>
-                      <VerificationIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                      {user.profileComplete ? "Profil Lengkap" : "Profil Belum Lengkap"}
-                    </span>
                   </div>
-                  <p className="mt-3 text-sm text-slate-300">Siap untuk melamar pekerjaan impianmu! ✨</p>
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.65fr)_minmax(280px,0.85fr)] gap-6 items-start">
+            <div className="w-full">
               <div className="space-y-5" role="region" aria-label="Informasi Profil">
                 <div className="space-y-5">
                   {SECTIONS.map((section) => {
@@ -489,7 +468,7 @@ export default function ProfilPelamarPage() {
                               {section.fields.map((field: ProfileField) => (
                                 <div key={field.key} className={field.colSpan === 2 ? "md:col-span-2" : ""}>
                                   <div className="py-2 last:pb-0">
-                                    {editing ? (
+                                    {editing && !field.readonly ? (
                                       <>
                                         {field.type === "textarea" ? (
                                           <textarea
@@ -515,6 +494,9 @@ export default function ProfilPelamarPage() {
                                         <p className={`mt-1 text-sm font-medium leading-relaxed ${getValue(field.key) ? "text-slate-900" : "text-slate-400"}`}>
                                           {getValue(field.key) || "Belum diisi"}
                                         </p>
+                                        {editing && field.readonly && (
+                                          <p className="mt-1 text-xs text-slate-400">Tidak dapat diubah</p>
+                                        )}
                                       </>
                                     )}
                                   </div>
@@ -598,91 +580,10 @@ export default function ProfilPelamarPage() {
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-5 lg:sticky lg:top-5">
-                {/* Status Akun — navy panel */}
-                <div className="bg-[#132238] rounded-2xl border border-[#132238]/30 overflow-hidden shadow-sm">
-                  <div className="p-5">
-                    <div className="flex items-center gap-2 mb-4">
-                      <ShieldCheck className="w-5 h-5 text-white" />
-                      <h3 className="font-bold text-white text-base">Status akun</h3>
-                    </div>
-
-                    <div className="rounded-xl bg-white/5 p-4 border border-white/10 mb-4">
-                      <p className="text-[10px] text-slate-400 leading-none mb-1.5 uppercase tracking-wide">Verifikasi Profil</p>
-                      <div className="flex items-center gap-2.5">
-                        <div className={`w-2 h-2 rounded-full ${verification.dot.replace("bg-", "")}`} aria-hidden="true" />
-                        <span className={`text-sm font-medium text-white ${verification.text}`}>
-                          {verification.label}
-                        </span>
+</div>
                       </div>
-                      <p className="mt-2 text-[10px] text-slate-400 leading-relaxed">
-                        Kelengkapan dan keaslian data profil Anda.
-                      </p>
-                    </div>
-
-                    <div className="space-y-1.5 border-t border-white/10 pt-3">
-                      {VERIFICATION_ITEMS.map((item) => {
-                        const isComplete = item.check(profile);
-                        const ItemIcon = item.icon;
-                        return (
-                          <div
-                            key={item.key}
-                            className="flex items-center justify-between gap-3 px-3 py-3 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 transition-colors"
-                          >
-                            <span className="flex min-w-0 items-center gap-2 text-[11px] text-slate-300 leading-none">
-                              <ItemIcon className={`h-4 w-4 shrink-0 ${isComplete ? "text-emerald-300" : "text-slate-400"}`} aria-hidden="true" />
-                              <span className="truncate">{item.label}</span>
-                            </span>
-                            <span className={`flex items-center gap-1.5 text-[11px] font-medium leading-none ${isComplete ? "text-emerald-400" : "text-slate-400"}`}>
-                              <div className={`w-1.5 h-1.5 rounded-full ${isComplete ? "bg-emerald-400" : "bg-slate-600"}`} aria-hidden="true" />
-                              {isComplete ? "Terisi" : "Belum diisi"}
-                            </span>
-                          </div>
-                        );
-                      })}
                     </div>
                   </div>
-                </div>
-
-                {/* Bantuan Edit Profil — neutral, aksen oranye terbatas */}
-                <div className="bg-amber-50 rounded-2xl border border-amber-200 p-5">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Edit className="w-4 h-4 text-amber-600" aria-hidden="true" />
-                    <h3 className="font-semibold text-slate-900 text-sm leading-none">Bantuan Edit Profil</h3>
-                  </div>
-                  <p className="text-sm text-slate-600 leading-relaxed">
-                    Ubah data profil melalui tombol Edit Profil di atas. Data yang diperbarui akan diverifikasi tim POLIRAN sebelum ditampilkan umum.
-                  </p>
-                </div>
-
-                {/* Ringkasan Profil */}
-                <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-sm">
-                  <h4 className="font-bold text-slate-900 text-sm mb-4">Ringkasan profil</h4>
-                  <div className="space-y-2">
-                    <div className="flex justify-between text-xs border-b border-slate-50 pb-1.5 last:border-b-0 last:pb-0">
-                      <span className="text-slate-500">NIK</span>
-                      <span className="font-medium text-slate-900 truncate md:max-w-[120px]">{profile?.nik || "—"}</span>
-                    </div>
-                    <div className="flex justify-between text-xs border-b border-slate-50 pb-1.5 last:border-b-0 last:pb-0">
-                      <span className="text-slate-500">Domisili</span>
-                      <span className="font-medium text-slate-900 truncate md:max-w-[120px]">{profile?.kota || "—"}</span>
-                    </div>
-                    <div className="flex justify-between text-xs border-b border-slate-50 pb-1.5 last:border-b-0 last:pb-0">
-                      <span className="text-slate-500">Keahlian</span>
-                      <span className="font-medium text-slate-900">{profile?.skills?.length ?? 0} item</span>
-                    </div>
-                    <div className="flex justify-between text-xs last:border-b-0 last:pb-0">
-                      <span className="text-slate-500">Minat</span>
-                      <span className="font-medium text-slate-900">{profile?.interests?.length ?? 0} item</span>
-                    </div>
-                  </div>
-                </div>
-
                 {profile?.verificationStatus === "NEEDS_REVISION" && (
                   <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
                     <div className="flex items-start gap-2">
@@ -714,9 +615,59 @@ export default function ProfilPelamarPage() {
             </div>
           </div>
         </div>
-      </div>
 
-      <HelpPopup />
+      {photoModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 animate-in fade-in duration-200"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="photo-modal-title"
+        >
+          <div className="w-full max-w-sm bg-white rounded-2xl shadow-xl animate-in zoom-in-95 fade-in duration-200">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+              <h2 id="photo-modal-title" className="text-lg font-semibold text-slate-900">
+                Foto Profil
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPhotoModalOpen(false)}
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                aria-label="Tutup"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="p-6 space-y-3">
+              <button
+                type="button"
+                onClick={() => {
+                  photoInputRef.current?.click();
+                  setPhotoModalOpen(false);
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-700 hover:bg-slate-50 rounded-lg transition-colors min-h-[48px]"
+              >
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600 flex-shrink-0">
+                  <Camera className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <span className="font-medium">{profilePhoto ? "Ganti Foto" : "Tambah Foto"}</span>
+              </button>
+              {profilePhoto && (
+                <button
+                  type="button"
+                  onClick={handlePhotoDelete}
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left text-red-600 hover:bg-red-50 rounded-lg transition-colors min-h-[48px]"
+                >
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-50 text-red-600 flex-shrink-0">
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  <span className="font-medium">Hapus Foto</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }

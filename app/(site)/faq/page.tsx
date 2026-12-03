@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import { Search, ChevronDown, X } from "lucide-react";
+import { Search, ChevronDown, X, Mail, Phone } from "lucide-react";
 
 type FAQCategory = "akun" | "lowongan" | "lamaran" | "perusahaan";
 
@@ -135,13 +135,6 @@ const FAQ_DATA: FAQItem[] = [
   },
 ];
 
-const CATEGORIES: { id: FAQCategory; label: string }[] = [
-  { id: "akun", label: "Akun dan Profil" },
-  { id: "lowongan", label: "Lowongan Pekerjaan" },
-  { id: "lamaran", label: "Lamaran" },
-  { id: "perusahaan", label: "Perusahaan" },
-];
-
 export default function FAQPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState<FAQCategory | "all">("all");
@@ -159,7 +152,7 @@ export default function FAQPage() {
       result = result.filter(
         (item) =>
           item.question.toLowerCase().includes(query) ||
-          item.answer.toLowerCase().includes(query)
+          item.answer.toLowerCase().includes(query),
       );
     }
 
@@ -168,187 +161,251 @@ export default function FAQPage() {
 
   const toggleItem = useCallback((id: string) => {
     setOpenItems((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id],
     );
   }, []);
 
   const clearSearch = useCallback(() => {
     setSearchQuery("");
+    setActiveCategory("all");
   }, []);
 
   return (
-    <main className="min-h-screen bg-surface flex flex-col pt-20">
-      {/* Page Header */}
-      <header className="bg-surface-container-lowest border-b border-slate-200/60 px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
-        <div className="max-w-3xl mx-auto">
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0f1f38]">
-            Pertanyaan yang Sering Diajukan
-          </h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Temukan jawaban cepat seputar akun, lowongan, lamaran, dan mitra perusahaan.
-          </p>
-        </div>
-      </header>
-
-      <div className="flex-1 px-3 sm:px-6 lg:px-8 py-6 sm:py-10">
-        <div className="max-w-3xl mx-auto w-full">
-          {/* Search Bar */}
-          <div className="mb-6 sm:mb-8">
-            <label htmlFor="faq-search" className="sr-only">
-              Cari pertanyaan
-            </label>
-            <div className="relative">
-              <Search
-                className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                id="faq-search"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari pertanyaan..."
-                className="w-full h-12 pl-12 pr-12 rounded-xl bg-white border border-slate-200/80 text-slate-900 placeholder-slate-400 text-sm outline-none transition-all duration-200 focus:border-[#132238] focus:ring-2 focus:ring-[#132238]/10"
-                aria-describedby="search-hint"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={clearSearch}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full transition-colors"
-                  aria-label="Hapus pencarian"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              )}
-            </div>
-            <p id="search-hint" className="sr-only">
-              Ketik kata kunci untuk memfilter daftar pertanyaan
-            </p>
-          </div>
-
-          {/* Category Tabs */}
-          <div
-            role="tablist"
-            aria-label="Kategori FAQ"
-            className="flex gap-2 overflow-x-auto pb-4 mb-6 sm:mb-8 scrollbar-hide -mx-3 sm:mx-0 px-3 sm:px-0"
-          >
-            <button
-              role="tab"
-              aria-selected={activeCategory === "all"}
-              onClick={() => setActiveCategory("all")}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/40 ${
-                activeCategory === "all"
-                  ? "bg-[#132238] text-white shadow-sm"
-                  : "bg-white text-slate-700 border border-slate-200/80 hover:border-[#132238]/50 hover:text-[#132238]"
-              }`}
-            >
-              Semua
-            </button>
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                role="tab"
-                aria-selected={activeCategory === cat.id}
-                onClick={() => setActiveCategory(cat.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/40 ${
-                  activeCategory === cat.id
-                    ? "bg-[#132238] text-white shadow-sm"
-                    : "bg-white text-slate-700 border border-slate-200/80 hover:border-[#132238]/50 hover:text-[#132238]"
-                }`}
-              >
-                {cat.label}
-              </button>
-            ))}
-          </div>
-
-          {/* FAQ List */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden">
-            {filteredFAQs.length > 0 ? (
-              <dl className="divide-y divide-slate-200/60">
-                {filteredFAQs.map((item) => {
-                  const isOpen = openItems.includes(item.id);
-                  return (
-                    <div key={item.id} className="group">
-                      <dt>
-                        <button
-                          type="button"
-                          onClick={() => toggleItem(item.id)}
-                          aria-expanded={isOpen}
-                          aria-controls={`faq-answer-${item.id}`}
-                          id={`faq-question-${item.id}`}
-                          className="w-full px-5 py-4 sm:py-5 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20 focus-visible:ring-inset"
-                        >
-                          <span className="text-base font-medium text-slate-900 pr-8 leading-relaxed">
-                            {item.question}
-                          </span>
-                          <ChevronDown
-                            className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${
-                              isOpen ? "rotate-180" : ""
-                            }`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </dt>
-                      <dd
-                        id={`faq-answer-${item.id}`}
-                        role="region"
-                        aria-labelledby={`faq-question-${item.id}`}
-                        className={`overflow-hidden transition-all duration-200 ease-out ${
-                          isOpen ? "max-h-96 opacity-100" : "max-h-0 opacity-0"
-                        }`}
-                      >
-                        <div className="px-5 pb-4 sm:pb-5 text-slate-600 text-sm leading-relaxed">
-                          {item.answer}
-                        </div>
-                      </dd>
-                    </div>
-                  );
-                })}
-              </dl>
-            ) : (
-              <div className="px-5 py-12 sm:py-16 text-center">
-                <Search className="mx-auto w-10 h-10 text-slate-300 mb-3" aria-hidden="true" />
-                <p className="text-slate-500 text-sm">
-                  {searchQuery
-                    ? `Tidak ada pertanyaan yang cocok dengan "${searchQuery}"`
-                    : "Tidak ada pertanyaan pada kategori ini"}
+    <main className="min-h-screen flex flex-col pt-20">
+      <section className="px-3 sm:px-6 lg:px-8 pb-16 sm:pb-20 pt-8 sm:pt-12 lg:pt-16">
+        <div className="max-w-7xl mx-auto">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-0 items-start">
+            {/* Left column */}
+            <div className="space-y-5 sm:space-y-6 lg:space-y-7">
+              <div className="space-y-4 sm:space-y-5">
+                <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0f172a] leading-[1.15] max-w-[46ch]">
+                  Pertanyaan yang Sering Diajukan
+                </h1>
+                <p className="text-sm sm:text-base text-[#475569] leading-relaxed max-w-[48ch]">
+                  Temukan jawaban seputar akun, profil, pencarian lowongan, lamaran kerja, dan mitra perusahaan.
                 </p>
+              </div>
+
+              {/* Search bar */}
+              <div className="relative">
+                <Search
+                  className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 sm:h-6 sm:w-6 text-[#132238]/40 pointer-events-none"
+                  aria-hidden="true"
+                />
+                <input
+                  id="faq-search"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari pertanyaan..."
+                  className="w-full h-12 sm:h-13 pl-12 sm:pl-14 pr-10 rounded-xl bg-white border border-slate-200/80 text-[#0f172a] placeholder-[#132238]/35 text-sm sm:text-base outline-none shadow-sm focus:border-[#132238] focus:ring-2 focus-ring-[#132238]/20 transition-all duration-200"
+                  aria-describedby="search-hint"
+                />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={clearSearch}
-                    className="mt-3 text-sm font-semibold text-[#132238] hover:text-amber-600 inline-flex items-center gap-1 transition-colors"
+                    className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 text-[#132238]/50 hover:text-[#132238] hover:bg-[#132238]/10 rounded-full transition-colors"
+                    aria-label="Hapus pencarian"
                   >
-                    Hapus filter pencarian
-                    <X className="w-3.5 h-3.5" />
+                    <X className="w-5 h-5 sm:h-6 sm:w-6" />
                   </button>
                 )}
+                <p id="search-hint" className="sr-only">
+                  Ketik kata kunci untuk memfilter daftar pertanyaan
+                </p>
               </div>
-            )}
-          </div>
 
-          {/* Additional Help */}
-          <div className="mt-8 sm:mt-12 text-center">
-            <p className="text-slate-500 text-sm">
-              Belum menemukan jawaban?{" "}
-              <a
-                href="mailto:poliran@polri.go.id"
-                className="font-semibold text-[#132238] hover:text-amber-600 transition-colors"
-              >
-                Hubungi kami via email
-              </a>
-              {" atau "}
-              <a
-                href="tel:110"
-                className="font-semibold text-[#132238] hover:text-amber-600 transition-colors"
-              >
-                Hubungi 110
-              </a>
-            </p>
+              {/* FAQ Accordion */}
+              <div>
+                {filteredFAQs.length > 0 ? (
+                  <dl className="divide-y divide-slate-200/60">
+                    {filteredFAQs.map((item) => {
+                      const isOpen = openItems.includes(item.id);
+                      return (
+                        <div key={item.id} className="group">
+                          <dt>
+                            <button
+                              type="button"
+                              onClick={() => toggleItem(item.id)}
+                              aria-expanded={isOpen}
+                              aria-controls={`faq-answer-${item.id}`}
+                              id={`faq-question-${item.id}`}
+                              className="w-full px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20 focus-visible:ring-inset hover:bg-[#F1F5F9] transition-colors"
+                            >
+                              <span className="text-sm sm:text-base font-medium text-[#0f172a] leading-relaxed pr-8">
+                                {item.question}
+                              </span>
+                              <ChevronDown
+                                className={`w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </dt>
+                          <dd
+                            id={`faq-answer-${item.id}`}
+                            role="region"
+                            aria-labelledby={`faq-question-${item.id}`}
+                            className={`overflow-hidden transition-all duration-300 ease-out ${
+                              isOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+                            }`}
+                          >
+                            <div className="px-5 sm:px-6 pb-3.5 sm:pb-4 text-[#64748B] text-sm sm:text-base leading-relaxed border-t border-slate-100/60">
+                              {item.answer}
+                            </div>
+                          </dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                ) : (
+                  <div className="px-5 sm:px-6 py-12 sm:py-16 text-center">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-xl mx-auto mb-3 sm:mb-4">
+                      <Search className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+                    </div>
+                    <p className="text-sm sm:text-base text-[#64748B]">
+                      {searchQuery
+                        ? `Tidak ada pertanyaan yang cocok dengan "${searchQuery}"`
+                        : "Tidak ada pertanyaan pada kategori ini"}
+                    </p>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={clearSearch}
+                        className="mt-3 sm:mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#132238] text-white text-sm sm:text-base font-semibold hover:bg-[#243B53] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
+                      >
+                        <X className="w-4 h-4 sm:h-5 sm:w-5" />
+                        Hapus filter pencarian
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right column */}
+            <div className="hidden lg:flex flex-col items-center justify-start space-y-5 sm:space-y-6">
+              <div className="relative w-full max-w-md">
+                <FaqIllustration />
+                <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 w-full max-w-xs sm:max-w-sm px-4 pt-4 pb-2 sm:pb-3">
+                  <div className="bg-[#132238] rounded-2xl px-5 sm:px-6 py-4 sm:py-5 text-white shadow-xl">
+                    <p className="text-sm sm:text-base font-semibold leading-relaxed mb-2 sm:mb-3">
+                      Butuh bantuan lebih lanjut?
+                    </p>
+                    <div className="space-y-2 sm:space-y-2.5">
+                      <a
+                        href="mailto:poliran@polri.go.id"
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                      >
+                        <Mail className="w-4 h-4 sm:h-5 sm:w-5" /> Hubungi via email
+                      </a>
+                      <a
+                        href="tel:110"
+                        className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                      >
+                        <Phone className="w-4 h-4 sm:h-5 sm:w-5" /> Hubungi 110
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      {/* Mobile contact strip */}
+      <section className="lg:hidden px-3 sm:px-6 lg:px-8 pb-16 sm:pb-20">
+        <div className="max-w-7xl mx-auto">
+          <div className="bg-[#132238] rounded-2xl p-6 sm:p-8 text-white">
+            <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider mb-4 sm:mb-5">
+              Butuh bantuan lebih lanjut?
+            </h3>
+            <div className="space-y-3 sm:space-y-4">
+              <a
+                href="mailto:poliran@polri.go.id"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+              >
+                <Mail className="w-4 h-4 sm:h-5 sm:w-5" /> Hubungi via email
+              </a>
+              <a
+                href="tel:110"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+              >
+                <Phone className="w-4 h-4 sm:h-5 sm:w-5" /> Hubungi 110
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
+  );
+}
+
+function FaqIllustration() {
+  return (
+    <svg
+      width="640"
+      height="520"
+      viewBox="0 0 640 520"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      role="img"
+    >
+      <defs>
+        <linearGradient id="faqCardGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#FFFFFF" />
+          <stop offset="100%" stopColor="#F8FAFC" />
+        </linearGradient>
+      </defs>
+
+      {/* Large document/card on left */}
+      <rect x="60" y="40" width="260" height="340" rx="24" fill="url(#faqCardGrad)" stroke="#E2E8F0" strokeWidth="1" />
+      <rect x="60" y="40" width="260" height="56" rx="24" fill="#132238" />
+      <rect x="60" y="40" width="260" height="56" rx="24" fill="none" stroke="#FFFFFF" strokeWidth="1" strokeOpacity="0.4" />
+      {/* Header line in navy bar */}
+      <rect x="90" y="62" width="34" height="4" rx="2" fill="#F59E0B" opacity="0.9" />
+      <rect x="134" y="62" width="20" height="4" rx="2" fill="#FFFFFF" opacity="0.5" />
+
+      {/* Document content lines */}
+      <rect x="90" y="116" width="150" height="8" rx="2" fill="#E2E8F0" />
+      <rect x="90" y="136" width="110" height="8" rx="2" fill="#E2E8F0" />
+      <rect x="90" y="156" width="170" height="8" rx="2" fill="#E2E8F0" />
+      <rect x="90" y="176" width="100" height="8" rx="2" fill="#E2E8F0" />
+
+      {/* Question mark badge on card */}
+      <circle cx="270" cy="104" r="16" fill="#F59E0B" />
+      <path d="M270 92c-1.5 0-2.7 1.2-2.7 2.7v1c0 1.5 1.2 2.7 2.7 2.7s2.7-1.2 2.7-2.7v-1c0-1.5-1.2-2.7-2.7-2.7zM274 108l-2.8 2.8c-1.1 1.1-1.1 2.8 0 3.9s2.8 1.1 3.9 0l5.5-5.5c1.1-1.1 1.1-2.8 0-3.9s-2.8-1.1-3.9-0l-2.8 2.8z" fill="#FFFFFF" />
+
+      {/* User avatar floating */}
+      <circle cx="230" cy="200" r="24" fill="#132238" />
+      <circle cx="230" cy="200" r="24" fill="none" stroke="#F1F5F9" strokeWidth="2" />
+      <path d="M206 200c0 6 5 11 11 11s11-5 11-11 5-11 11-11-11 11-11 11z" fill="#FFFFFF" opacity="0.9" />
+
+      {/* Answer card on right (floating) */}
+      <rect x="330" y="120" width="250" height="160" rx="20" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+      <rect x="330" y="120" width="250" height="44" rx="20" fill="#132238" />
+      <rect x="330" y="120" width="250" height="44" rx="20" fill="none" stroke="#FFFFFF" strokeWidth="1" strokeOpacity="0.4" />
+      <path d="M360 142c-1.5 0-2.7 1.2-2.7 2.7v1c0 1.5 1.2 2.7 2.7 2.7s2.7-1.2 2.7-2.7v-1c0-1.5-1.2-2.7-2.7-2.7zM364 158l-2.8 2.8c-1.1 1.1-1.1 2.8 0 3.9s2.8 1.1 3.9 0l5.5-5.5c1.1-1.1 1.1-2.8 0-3.9s-2.8-1.1-3.9-0l-2.8 2.8z" fill="#FFFFFF" />
+      <rect x="360" y="184" width="140" height="8" rx="2" fill="#E2E8F0" />
+      <rect x="360" y="204" width="100" height="8" rx="2" fill="#E2E8F0" />
+      <rect x="360" y="224" width="160" height="8" rx="2" fill="#E2E8F0" />
+
+      {/* Smaller note card bottom right */}
+      <rect x="380" y="310" width="180" height="96" rx="16" fill="#F1F5F9" stroke="#E2E8F0" strokeWidth="1" />
+      <rect x="380" y="310" width="180" height="36" rx="16" fill="#132238" />
+      <path d="M410 332c-1.5 0-2.7 1.2-2.7 2.7v1c0 1.5 1.2 2.7 2.7 2.7s2.7-1.2 2.7-2.7v-1c0-1.5-1.2-2.7-2.7-2.7zM414 348l-2.8 2.8c-1.1 1.1-1.1 2.8 0 3.9s2.8 1.1 3.9 0l5.5-5.5c1.1-1.1 1.1-2.8 0-3.9s-2.8-1.1-3.9-0l-2.8 2.8z" fill="#FFFFFF" />
+      <rect x="410" y="362" width="100" height="7" rx="2" fill="#E2E8F0" />
+      <rect x="410" y="380" width="70" height="7" rx="2" fill="#E2E8F0" />
+
+      {/* Decorative accent dots */}
+      <circle cx="580" cy="160" r="7" fill="#F59E0B" opacity="0.9" />
+      <circle cx="560" cy="230" r="4" fill="#132238" opacity="0.12" />
+      <circle cx="600" cy="300" r="5" fill="#132238" opacity="0.12" />
+      <circle cx="500" cy="440" r="6" fill="#F59E0B" opacity="0.7" />
+    </svg>
   );
 }

@@ -1,7 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { TrendingUp, Users, MapPin, Phone, Shield, Lock, Handshake, Book, GraduationCap } from "lucide-react";
+import {
+  ArrowRight,
+  BadgeCheck,
+  CheckCircle2,
+  GraduationCap,
+  Handshake,
+  Headphones,
+  MapPin,
+  Phone,
+  Shield,
+  ShieldCheck,
+  TrendingUp,
+} from "lucide-react";
 
 export default function TentangKami() {
   return (
@@ -85,226 +97,230 @@ export default function TentangKami() {
         </div>
       </section>
 
-      {/* SECTION 2: MENGENAL POLIRAN / ASYMMETRIC BENTO GRID */}
-      <section className="py-16 md:py-24 bg-[#F8FAFC] border-b border-sand-border">
+      {/* SECTION 2: DATA & EKOSISTEM PROGRAM */}
+      <section className="py-16 md:py-24 bg-[#F8FAFC] border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-4 border-b border-sand-border gap-2">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-6 border-b border-slate-200/80 gap-4">
             <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">
-                Data & Ekosistem Program
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
+                Data &amp; Ekosistem Program
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight mt-1">
-                Capaian & Pilar Ekosistem POLIRAN
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-2">
+                Capaian &amp; Pilar Ekosistem POLIRAN
               </h2>
             </div>
-            <p className="text-xs text-slate-500 max-w-sm">
-              Validasi penyerapan kerja dan akuntabilitas program secara nyata dan berkelanjutan.
+            <p className="text-sm text-slate-500 max-w-md leading-relaxed">
+              Validasi penyerapan kerja dan akuntabilitas program secara nyata, terukur, dan berkelanjutan.
             </p>
           </div>
 
-          {/* Asymmetric Bento Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-            {/* Kartu 1 (Kiri, Tinggi & Besar, span 1 col md:row-span-2) */}
-            <div className="md:col-span-1 md:row-span-2 rounded-3xl p-7 bg-[#0A192F] text-white border border-slate-800 shadow-md flex flex-col justify-between relative overflow-hidden group">
-              <div className="absolute -right-10 -bottom-10 opacity-5 pointer-events-none">
-                <span className="material-symbols-outlined text-[180px]">verified_user</span>
-              </div>
-              <div className="space-y-4 relative z-10">
-                <div className="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-bold shadow-md">
-                  <TrendingUp className="text-2xl text-amber-950" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">
+          {/* Balanced Bento Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-5">
+            {/* Kartu 1: Statistik Utama (Kiri) */}
+            <div className="lg:col-span-3 lg:row-span-2 rounded-2xl p-6 sm:p-7 bg-[#0F1E36] text-white border border-slate-800/80 shadow-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/10 text-amber-400 flex items-center justify-center shrink-0">
+                    <TrendingUp className="w-5 h-5" />
+                  </div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-400/90">
                     Statistik Utama
                   </span>
-                  <div className="text-4xl sm:text-5xl font-black text-white tracking-tight mt-2">
+                </div>
+                <div className="mt-6">
+                  <div className="text-4xl font-bold text-white tracking-tight tabular-nums">
                     14.800<span className="text-amber-400">+</span>
                   </div>
-                  <h3 className="text-base font-bold text-white mt-1">
+                  <h3 className="text-base font-semibold text-white mt-2">
                     Warga Terserap Kerja
                   </h3>
-                  <p className="text-slate-300 text-xs mt-3 leading-relaxed">
-                    Masyarakat pencari kerja telah berhasil ditempatkan di sektor manufaktur, logistik, ritel terkemuka, hingga mitra BUMN berbadan hukum resmi.
+                  <p className="text-sm text-slate-300/90 mt-3 leading-relaxed">
+                    Masyarakat pencari kerja telah ditempatkan di sektor manufaktur, logistik, ritel modern, hingga mitra BUMN berbadan hukum resmi.
                   </p>
                 </div>
               </div>
-              <div className="pt-6 border-t border-slate-800 relative z-10 flex items-center justify-between text-xs text-slate-400">
-                <span>Terdata Sistem SIPP</span>
-                <span className="text-amber-400 font-bold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">check_circle</span>
+              <div className="pt-5 mt-6 border-t border-white/10 flex items-center justify-between text-xs">
+                <span className="text-slate-400">Terdata Sistem SIPP</span>
+                <span className="text-amber-400 font-medium inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
                   Terverifikasi
                 </span>
               </div>
             </div>
 
-            {/* Kartu 2 (Tengah Atas, Sedang, span 2 col) */}
-            <div className="md:col-span-2 rounded-3xl p-6 bg-white border border-sand-border shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden">
+            {/* Kartu 2: Sentra Layanan Terpadu (Tengah Atas) */}
+            <div className="lg:col-span-6 rounded-2xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/90 hover:shadow-[0_8px_24px_-12px_rgba(15,23,42,0.1)] transition-all duration-300 flex flex-col justify-between">
               <div className="flex items-start justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-[10px] font-bold uppercase tracking-wide">
-                    <MapPin className="text-xs mr-0.5 text-blue-600" /> Sentra Layanan Terpadu
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-950">
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <MapPin className="w-3.5 h-3.5 text-amber-700" />
+                    Sentra Layanan Terpadu
+                  </span>
+                  <h3 className="text-lg font-semibold text-slate-900 tracking-tight mt-2">
                     Pendampingan Bhabinkamtibmas di 24 Polsek
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed max-w-md">
-                    Petugas Bhabinkamtibmas siap mendampingi pendaftaran akun, validasi data, hingga bantuan fisik ke kantor RT/RW agar calon tenaga kerja tidak kebingungan.
+                  <p className="text-sm text-slate-600 leading-relaxed mt-2">
+                    Petugas Bhabinkamtibmas mendampingi pendaftaran akun, validasi data, hingga bantuan fisik ke kantor RT/RW agar calon tenaga kerja tidak kebingungan.
                   </p>
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 border border-sand-border">
-                  <Phone className="text-2xl text-amber-800" />
+                <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-700 flex items-center justify-center shrink-0">
+                  <Phone className="w-4 h-4" />
                 </div>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Jangkauan 24 Jam Bebas Antre</span>
-                <span className="text-slate-900 font-bold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-amber-500 text-sm">headset_mic</span>
+              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="text-slate-500">Jangkauan 24 Jam Bebas Antre</span>
+                <span className="text-slate-800 font-medium inline-flex items-center gap-1.5">
+                  <Headphones className="w-3.5 h-3.5 text-amber-700" />
                   Hotline 110
                 </span>
               </div>
             </div>
 
-            {/* Kartu 4 (Kanan, Tinggi & Besar, span 1 col md:row-span-2) */}
-            <div className="md:col-span-1 md:row-span-2 rounded-3xl p-7 bg-white border-2 border-amber-400/40 shadow-md flex flex-col justify-between relative overflow-hidden group">
-              <div className="space-y-4">
-                <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                  <Shield className="text-2xl text-emerald-800" />
-                </div>
-                <div>
-                  <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600">
+            {/* Kartu 4: Jaminan Integritas (Kanan) */}
+            <div className="lg:col-span-3 lg:row-span-2 rounded-2xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/90 hover:shadow-[0_8px_24px_-12px_rgba(15,23,42,0.1)] transition-all duration-300 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 text-amber-700 flex items-center justify-center shrink-0">
+                    <ShieldCheck className="w-5 h-5" />
+                  </div>
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-amber-700">
                     Jaminan Integritas
                   </span>
-                  <div className="text-4xl sm:text-5xl font-black text-slate-950 tracking-tight mt-2">
+                </div>
+                <div className="mt-6">
+                  <div className="text-4xl font-bold text-slate-900 tracking-tight tabular-nums">
                     Rp 0
                   </div>
-                  <h3 className="text-base font-bold text-slate-950 mt-1">
+                  <h3 className="text-base font-semibold text-slate-900 mt-2">
                     Nol Pungutan Sepenuhnya
                   </h3>
-                  <p className="text-slate-600 text-xs mt-3 leading-relaxed">
+                  <p className="text-sm text-slate-600 mt-3 leading-relaxed">
                     Seluruh tahapan dari pendaftaran, pelatihan, psikotes, hingga penempatan dijamin bebas biaya dan diawasi ketat Satgas Saber Pungli.
                   </p>
                 </div>
               </div>
-              <div className="pt-6 border-t border-sand-border flex items-center justify-between text-xs">
+              <div className="pt-5 mt-6 border-t border-slate-100 flex items-center justify-between text-xs">
                 <span className="text-slate-500">Integritas Mutlak</span>
-                <span className="text-emerald-700 font-bold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-sm">security</span>
+                <span className="text-slate-800 font-medium inline-flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-amber-700" />
                   Presisi Polri
                 </span>
               </div>
             </div>
 
-            {/* Kartu 3 (Tengah Bawah, Sedang, span 2 col) */}
-            <div className="md:col-span-2 rounded-3xl p-6 bg-white border border-sand-border shadow-sm hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden">
+            {/* Kartu 3: Kemitraan Terverifikasi (Tengah Bawah) */}
+            <div className="lg:col-span-6 rounded-2xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/90 hover:shadow-[0_8px_24px_-12px_rgba(15,23,42,0.1)] transition-all duration-300 flex flex-col justify-between">
               <div className="flex items-start justify-between gap-4">
-                <div className="space-y-2">
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 text-[10px] font-bold uppercase tracking-wide">
-                    <span className="material-symbols-outlined text-xs">domain_verification</span>
+                <div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <BadgeCheck className="w-3.5 h-3.5 text-amber-700" />
                     Kemitraan Terverifikasi
-                  </div>
-                  <h3 className="text-lg font-bold text-slate-950">
-                    Sinergi 185+ Perusahaan Rekanan & BUMN
+                  </span>
+                  <h3 className="text-lg font-semibold text-slate-900 tracking-tight mt-2">
+                    Sinergi 185+ Perusahaan Rekanan &amp; BUMN
                   </h3>
-                  <p className="text-xs text-slate-600 leading-relaxed max-w-md">
+                  <p className="text-sm text-slate-600 leading-relaxed mt-2">
                     Lowongan pekerjaan terintegrasi langsung dengan standar kompetensi kerja nasional, menjamin kontrak kerja resmi serta perlindungan ketenagakerjaan berjangka panjang.
                   </p>
                 </div>
-                <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-sand-border">
-                  <Handshake className="text-2xl text-blue-600" />
+                <div className="w-10 h-10 rounded-xl bg-slate-50 border border-slate-200/70 text-slate-700 flex items-center justify-center shrink-0">
+                  <Handshake className="w-4 h-4" />
                 </div>
               </div>
-              <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                <span>Sertifikasi Standar BNSP</span>
-                <span className="text-slate-900 font-bold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-amber-600 text-sm">verified</span>
-                  100% Legal & Resmi
+              <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
+                <span className="text-slate-500">Sertifikasi Standar BNSP</span>
+                <span className="text-slate-800 font-medium inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-amber-700" />
+                  100% Legal &amp; Resmi
                 </span>
               </div>
             </div>
 
-            {/* Kartu 5 (Bawah Memanjang / Pendukung, span full 4 col) */}
-            <div className="md:col-span-4 rounded-3xl p-6 bg-sand-card border border-sand-border shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-[#0A192F] text-amber-400 flex items-center justify-center shrink-0">
-                  <GraduationCap className="text-2xl text-amber-600" />
+            {/* Kartu 5: Sertifikasi Vokasi (Bawah Memanjang) */}
+            <div className="md:col-span-2 lg:col-span-12 rounded-2xl p-6 sm:px-7 sm:py-6 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+              <div className="flex items-start sm:items-center gap-4">
+                <div className="w-11 h-11 rounded-xl bg-[#0F1E36] text-amber-400 flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-950">
-                    Layanan Sertifikasi Vokasi & Akselerasi Pelamar Siap Kerja
+                  <h4 className="text-base font-semibold text-slate-900">
+                    Layanan Sertifikasi Vokasi &amp; Akselerasi Pelamar Siap Kerja
                   </h4>
-                  <p className="text-xs text-slate-600 mt-0.5">
+                  <p className="text-sm text-slate-600 mt-0.5 leading-relaxed">
                     Materi kejuruan mencakup manufaktur otomotif, administrasi logistik digital, perhotelan, hingga keahlian teknik kelistrikan.
                   </p>
                 </div>
               </div>
               <Link
-                href="#lowongan"
-                className="px-5 py-2.5 rounded-full bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-all flex items-center gap-1.5"
+                href="/lowongan-pekerjaan"
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#1a2f52] text-white text-sm font-medium shrink-0 transition-colors"
               >
-                <span>Lihat Kejuruan</span>
-                <span className="material-symbols-outlined text-sm text-amber-400">arrow_forward</span>
+                <span>Lihat Lowongan</span>
+                <ArrowRight className="w-4 h-4 text-amber-400" />
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* SECTION 3: KEGIATAN POLIRAN (ASYMMETRIC PHOTO COLLAGE) */}
-      <section className="py-16 md:py-24 bg-white border-b border-sand-border">
+      {/* SECTION 3: DOKUMENTASI PROGRAM */}
+      <section className="py-16 md:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-4 border-b border-sand-border gap-2">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-6 border-b border-slate-200/80 gap-4">
             <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-600">
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-700">
                 Dokumentasi Program
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight mt-1">
+              <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mt-2">
                 Aksi Nyata di Lapangan
               </h2>
             </div>
-            <p className="text-xs text-slate-500 max-w-sm">
+            <p className="text-sm text-slate-500 max-w-md leading-relaxed">
               Potret pendampingan humanis kepolisian bersama mitra industri dan balai vokasi di berbagai penjuru.
             </p>
           </div>
 
-          {/* Asymmetric Gallery: 1 Large Left (60%), 2 Stacked Right (40%) */}
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-stretch">
-            {/* Large Main Photo (60% / md:col-span-7) */}
-            <div className="md:col-span-7 rounded-3xl overflow-hidden border border-sand-border bg-slate-900 shadow-md relative group h-80 sm:h-96 md:h-auto min-h-[360px]">
+          {/* Balanced Editorial Photo Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Large Main Photo */}
+            <div className="lg:col-span-7 rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-900 relative group h-80 sm:h-96 lg:h-[440px]">
               <img
                 alt="Pendampingan Bhabinkamtibmas dan Pembekalan Pelatihan"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-95"
+                className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuDvCiXojwOm1Fj74AKSeoo9CC3jaDsohRh_WYqTAtBbBiKoGeGsfAj1dBNRp1FKSO2bxn03KxD3gIAWfQ7Sx-3P9R_ppCvqF6nVXSTeuvjJnYJJdROr3ArZo39txgrXvDWY5COd_9ujO9cgD13xp6BO1PxrsRCvtMLj7YgnVDwFxHha616fXpBbXNgvZRAq55Rlp5Z2VXGcgnapZDuiuUoQGuDIru1qCZIHg5KoWTg"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent flex items-end p-6 sm:p-8">
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/25 to-transparent flex items-end p-6 sm:p-8">
                 <div>
-                  <span className="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider inline-block mb-2">
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/60 backdrop-blur-md border border-white/15 text-[11px] font-medium tracking-wide text-slate-100 mb-3">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                     Pendampingan Langsung
                   </span>
-                  <h3 className="text-white text-base sm:text-xl font-bold leading-snug">
-                    Penyuluhan & Pelatihan Vokasi di Sentra Balai Latihan Kerja
+                  <h3 className="text-white text-lg sm:text-xl font-semibold leading-snug tracking-tight">
+                    Penyuluhan &amp; Pelatihan Vokasi di Sentra Balai Latihan Kerja
                   </h3>
-                  <p className="text-slate-300 text-xs sm:text-sm mt-1">
+                  <p className="text-slate-200/90 text-sm mt-1.5 max-w-xl leading-relaxed">
                     Pendampingan intensif bersama instruktur berlisensi untuk mempersiapkan calon pekerja siap adaptasi.
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* 2 Stacked Smaller Photos (40% / md:col-span-5) */}
-            <div className="md:col-span-5 flex flex-col gap-5">
+            {/* 2 Stacked Smaller Photos */}
+            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-5">
               {/* Top Photo */}
-              <div className="rounded-3xl overflow-hidden border border-sand-border bg-slate-900 shadow-sm relative group h-48 sm:h-52">
+              <div className="rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-900 relative group h-56 sm:h-60 lg:h-[210px]">
                 <img
                   alt="Pembekalan Materi Teknis dan Digital"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXPfILx39wXNGrsHJWVEoYO0zezzKVZI7zOYAC-nh7LuCVwgR6gMWxbsFoeiqEd2671V5DJxDknOBbNyPaii8zBR22WRfR---y5Y43KNKm1TIPSt7czhtoGUUyZCFEeVI3rPP-z34ywewo2Q_HQEzSGvowdPmDretwdtgMiufYmjAv5Rgg_EiWUtr-c4nIWM1Jmk8JqPLGUQ3D3i-FfnW_B02Xx1y-9xmmSbwOCvA"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent flex items-end p-5">
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent flex items-end p-5">
                   <div>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider inline-block mb-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/60 backdrop-blur-md border border-white/15 text-[11px] font-medium tracking-wide text-slate-100 mb-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                       Sertifikasi Vokasi
                     </span>
-                    <h4 className="text-white text-sm font-bold">
+                    <h4 className="text-white text-base font-semibold leading-snug tracking-tight">
                       Kelas Pembekalan Keterampilan Teknis
                     </h4>
                   </div>
@@ -312,23 +328,55 @@ export default function TentangKami() {
               </div>
 
               {/* Bottom Photo */}
-              <div className="rounded-3xl overflow-hidden border border-sand-border bg-slate-900 shadow-sm relative group h-48 sm:h-52">
+              <div className="rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-900 relative group h-56 sm:h-60 lg:h-[210px]">
                 <img
                   alt="Penandatanganan Kontrak Kerja Mitra Resmi"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
+                  className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-700 ease-out"
                   src="https://lh3.googleusercontent.com/aida-public/AB6AXuCVlPCw-teEjXJuknpAynCghHuWWpaUUsmk13Fnd-0zm860PB-orjBRUWX_Z4b5alsWtr6CBg6cvSc68cVHE-BHfuz41h1NzISyHdcsLapdgwu6lmeuS4LSYvZ0dXymTmWUBviAH1l-8GXXBFlq_dxBHmMVMix-bcDmClkuhYoPy6h_y4_4laZ4zIYBY9pIifqcz9vv69zujgZyR2t9KLsTBR1bHG1L1lFR-lhbn7w"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent flex items-end p-5">
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent flex items-end p-5">
                   <div>
-                    <span className="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wider inline-block mb-1">
+                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-950/60 backdrop-blur-md border border-white/15 text-[11px] font-medium tracking-wide text-slate-100 mb-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                       Penempatan Kerja
                     </span>
-                    <h4 className="text-white text-sm font-bold">
-                      Serah Terima & Penandatanganan Kontrak
+                    <h4 className="text-white text-base font-semibold leading-snug tracking-tight">
+                      Serah Terima &amp; Penandatanganan Kontrak
                     </h4>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* SECTION 4: CLOSING INSTITUTIONAL CTA */}
+      <section className="py-12 md:py-16 bg-[#F8FAFC] border-t border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+            <div>
+              <h3 className="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight">
+                Siap Terhubung dengan Ekosistem POLIRAN?
+              </h3>
+              <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                Telusuri lowongan terverifikasi atau pantau transparansi data penyerapan tenaga kerja secara langsung.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <Link
+                href="/data-ketenagakerjaan"
+                className="px-4 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
+              >
+                Data Ketenagakerjaan
+              </Link>
+              <Link
+                href="/lowongan-pekerjaan"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0F1E36] hover:bg-[#1a2f52] text-white text-sm font-medium transition-colors"
+              >
+                <span>Jelajahi Lowongan</span>
+                <ArrowRight className="w-4 h-4 text-amber-400" />
+              </Link>
             </div>
           </div>
         </div>

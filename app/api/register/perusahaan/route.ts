@@ -6,33 +6,14 @@ type RegisterCompanyBody = {
   email?: string;
   password?: string;
   passwordConfirm?: string;
-  picName?: string;
-  picRole?: string;
-  picRelation?: string;
-  picPhone?: string;
-  officialName?: string;
-  displayName?: string;
-  legalEntity?: string;
-  sector?: string;
-  establishedYear?: string;
-  employeeCount?: string;
-  websiteUrl?: string;
-  companyDescription?: string;
-  country?: string;
-  province?: string;
+  name?: string;
+  phone?: string;
+  company?: string;
+  address?: string;
   city?: string;
-  district?: string;
-  postalCode?: string;
-  fullAddress?: string;
-  nib?: string;
-  nibDate?: string;
   npwp?: string;
-  npwpName?: string;
-  aktaNumber?: string;
-  notarisName?: string;
-  skKemenkumham?: string;
-  licenseType?: string;
-  licenseNumber?: string;
+  picName?: string;
+  picPhone?: string;
 };
 
 function normalizePhone(value: string): string {
@@ -57,14 +38,20 @@ export async function POST(request: Request) {
   const email = body.email?.trim().toLowerCase() ?? "";
   const password = body.password ?? "";
   const passwordConfirm = body.passwordConfirm ?? "";
-  const picName = body.picName?.trim() ?? "";
-  const picRole = body.picRole?.trim() ?? "";
-  const picRelation = body.picRelation?.trim() ?? "";
-  const picPhone = body.picPhone ? normalizePhone(body.picPhone) : "";
+  const picName = body.name?.trim() ?? body.picName?.trim() ?? "";
+  const picPhone = body.phone
+    ? normalizePhone(body.phone)
+    : body.picPhone
+      ? normalizePhone(body.picPhone)
+      : "";
+  const company = body.company?.trim() || null;
+  const address = body.address?.trim() || null;
+  const city = body.city?.trim() || null;
+  const npwp = body.npwp?.trim() || null;
 
-  if (!email || !password || !passwordConfirm || !picName || !picRole || !picRelation || !picPhone) {
+  if (!email || !password || !passwordConfirm || !picName || !picPhone) {
     return NextResponse.json(
-      { error: "Semua field wajib diisi" },
+      { error: "Semua field wajib diisi, kecuali NPWP." },
       { status: 400 },
     );
   }
@@ -78,7 +65,7 @@ export async function POST(request: Request) {
 
   if (!/^62\d{8,13}$/.test(picPhone)) {
     return NextResponse.json(
-      { error: "Nomor WhatsApp PIC tidak valid" },
+      { error: "Nomor telepon tidak valid" },
       { status: 400 },
     );
   }
@@ -113,7 +100,7 @@ export async function POST(request: Request) {
     if (existingUser) {
       return NextResponse.json(
         {
-          error: existingUser.email === email ? "Email sudah terdaftar" : "Nomor WhatsApp sudah terdaftar",
+          error: existingUser.email === email ? "Email sudah terdaftar" : "Nomor telepon sudah terdaftar",
         },
         { status: 409 },
       );
@@ -133,7 +120,7 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json(
-      { message: "Pendaftaran perusahaan berhasil", user },
+      { message: "Pendaftaran perusahaan berhasil", user, npwp, company, address, city },
       { status: 201 },
     );
   } catch (error) {
@@ -141,7 +128,7 @@ export async function POST(request: Request) {
 
     if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
       return NextResponse.json(
-        { error: "Email atau nomor WhatsApp sudah terdaftar" },
+        { error: "Email atau nomor telepon sudah terdaftar" },
         { status: 409 },
       );
     }

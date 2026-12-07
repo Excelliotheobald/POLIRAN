@@ -6,13 +6,10 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import {
   ArrowRight,
-  Bookmark,
   BriefcaseBusiness,
-  Building2,
   Check,
   ChevronDown,
   Layers,
@@ -21,38 +18,10 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+import JobCard from "@/components/JobCard";
+import { JOBS, useJobBookmarks } from "@/lib/jobs";
 
-type Employment = "Full Time" | "Part Time";
-type Experience = "Fresh Graduate" | "1–3 Tahun" | ">3 Tahun";
 type FilterSection = "all" | "lokasi" | "jenis" | "pengalaman";
-
-type Job = {
-  id: number;
-  title: string;
-  company: string;
-  location: string;
-  employment: Employment;
-  experience: Experience;
-  category: string;
-  salary: string;
-  accent: string;
-};
-
-const JOBS: Job[] = [
-  { id: 1, title: "Staff IT Support", company: "PT Bank Central Asia Tbk", location: "Jakarta Selatan", employment: "Full Time", experience: "1–3 Tahun", category: "Teknologi & IT", salary: "Rp6–8 juta", accent: "bg-blue-600" },
-  { id: 2, title: "Admin Staff", company: "PT Astra International Tbk", location: "Jakarta Timur", employment: "Part Time", experience: "Fresh Graduate", category: "Administrasi", salary: "Rp3–4,5 juta", accent: "bg-indigo-600" },
-  { id: 3, title: "Marketing Staff", company: "PT Indofood Sukses Makmur", location: "Tangerang", employment: "Full Time", experience: "1–3 Tahun", category: "Marketing", salary: "Rp5–7 juta", accent: "bg-rose-600" },
-  { id: 4, title: "Barista", company: "Kopi Nusantara", location: "Bandung", employment: "Part Time", experience: "Fresh Graduate", category: "Kuliner", salary: "Rp2,5–3,5 juta", accent: "bg-amber-600" },
-  { id: 5, title: "Security Officer", company: "PT Garda Presisi Indonesia", location: "Bekasi", employment: "Full Time", experience: ">3 Tahun", category: "Keamanan", salary: "Rp4,5–6 juta", accent: "bg-slate-700" },
-  { id: 6, title: "Staff Gudang", company: "PT Logistik Cepat Indonesia", location: "Jakarta Barat", employment: "Full Time", experience: "Fresh Graduate", category: "Logistik", salary: "Rp4–5,5 juta", accent: "bg-emerald-600" },
-  { id: 7, title: "Operator Produksi", company: "PT Manufaktur Maju", location: "Karawang", employment: "Full Time", experience: "1–3 Tahun", category: "Manufaktur", salary: "Rp5–7 juta", accent: "bg-orange-600" },
-  { id: 8, title: "Customer Service", company: "PT Layanan Bersama", location: "Depok", employment: "Part Time", experience: "Fresh Graduate", category: "Layanan", salary: "Rp3–4 juta", accent: "bg-purple-600" },
-  { id: 9, title: "Teknisi AC", company: "Sejuk Teknik Mandiri", location: "Jakarta Pusat", employment: "Full Time", experience: ">3 Tahun", category: "Teknik", salary: "Rp6–9 juta", accent: "bg-cyan-600" },
-  { id: 10, title: "Content Creator", company: "Ruang Kreatif Studio", location: "Jakarta Selatan", employment: "Part Time", experience: "1–3 Tahun", category: "Kreatif", salary: "Rp4–6 juta", accent: "bg-fuchsia-600" },
-  { id: 11, title: "Pramuniaga", company: "PT Ritel Sejahtera", location: "Bogor", employment: "Full Time", experience: "Fresh Graduate", category: "Perdagangan", salary: "Rp3,5–4,5 juta", accent: "bg-teal-600" },
-  { id: 12, title: "Driver Operasional", company: "Mitra Distribusi Nasional", location: "Tangerang Selatan", employment: "Full Time", experience: ">3 Tahun", category: "Transportasi", salary: "Rp5–7 juta", accent: "bg-sky-600" },
-];
 
 const EMPLOYMENT_OPTIONS = ["Semua", "Full Time", "Part Time"] as const;
 const EXPERIENCE_OPTIONS = ["Semua", "Fresh Graduate", "1–3 Tahun", ">3 Tahun"] as const;
@@ -69,154 +38,8 @@ const POPULAR_KEYWORDS = [
   "Software Developer",
 ];
 
-const BOOKMARK_STORAGE_KEY = "poliran_saved_jobs_v1";
-const BOOKMARK_EVENT = "poliran-bookmarks-change";
-const COMPANY_PREFIXES = new Set(["pt", "cv", "ud", "tbk", "pd", "fa"]);
-
-function subscribeBookmarks(callback: () => void) {
-  if (typeof window === "undefined") return () => {};
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === null || event.key === BOOKMARK_STORAGE_KEY) callback();
-  };
-  window.addEventListener("storage", onStorage);
-  window.addEventListener(BOOKMARK_EVENT, callback);
-  return () => {
-    window.removeEventListener("storage", onStorage);
-    window.removeEventListener(BOOKMARK_EVENT, callback);
-  };
-}
-
-function getBookmarksSnapshot(): string {
-  try {
-    return window.localStorage.getItem(BOOKMARK_STORAGE_KEY) ?? "[]";
-  } catch {
-    return "[]";
-  }
-}
-
-function getBookmarksServerSnapshot(): string {
-  return "[]";
-}
-
-function getCompanyInitials(company: string): string {
-  const words = company
-    .split(/\s+/)
-    .map((word) => word.replace(/[^a-zA-Z0-9]/g, ""))
-    .filter((word) => word.length > 0 && !COMPANY_PREFIXES.has(word.toLowerCase()));
-
-  if (words.length === 0) return "";
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return `${words[0][0]}${words[1][0]}`.toUpperCase();
-}
-
 type EmploymentFilter = (typeof EMPLOYMENT_OPTIONS)[number];
 type ExperienceFilter = (typeof EXPERIENCE_OPTIONS)[number];
-
-function JobCard({
-  job,
-  isBookmarked,
-  onToggleBookmark,
-}: {
-  job: Job;
-  isBookmarked: boolean;
-  onToggleBookmark: (job: Job) => void;
-}) {
-  const initials = getCompanyInitials(job.company);
-
-  return (
-    <article
-      className="group relative flex flex-col overflow-hidden rounded-none border border-[#132238]/12 bg-white shadow-sm transition-all duration-200 ease-out hover:border-[#F59E0B]/50 hover:shadow-[0_12px_28px_-10px_rgba(14,29,53,0.10)] focus-within:border-[#132238]/50 focus-within:ring-2 focus-within:ring-[#F59E0B]/20"
-    >
-      <div className="flex flex-1 flex-col justify-center p-5 sm:grid sm:grid-cols-[48px_1fr] sm:items-center sm:gap-4 sm:p-6">
-        <div
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#132238] text-xs font-bold tracking-tight text-white sm:h-12 sm:w-12 sm:text-sm"
-          aria-hidden="true"
-        >
-          {initials || <Building2 className="h-5 w-5 text-white" />}
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 md:flex-nowrap">
-            <p className="min-w-0 truncate text-xs font-semibold text-[#243B53] sm:text-[13px]">
-              {job.company}
-            </p>
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                job.employment === "Full Time"
-                  ? "bg-[#e9eef6] text-[#132238]"
-                  : "bg-amber-100/90 text-amber-900 ring-1 ring-inset ring-amber-300/70"
-              }`}
-            >
-              {job.employment}
-            </span>
-          </div>
-
-          <h2 className="mt-2 text-[15px] font-bold leading-snug text-[#0f172a] sm:mt-2.5 sm:text-lg">
-            <button
-              type="button"
-              onClick={() => {}}
-              className="cursor-pointer text-left transition-colors duration-150 group-hover:text-[#F59E0B] focus:outline-none"
-            >
-              <span className="line-clamp-2 sm:line-clamp-1">{job.title}</span>
-            </button>
-          </h2>
-
-          <dl className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 sm:mt-3 sm:text-[13px]">
-            <div className="flex items-center gap-1.5">
-              <dt className="sr-only">Lokasi</dt>
-              <MapPin className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
-              <dd>{job.location}</dd>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <dt className="sr-only">Pengalaman</dt>
-              <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
-              <dd>{job.experience}</dd>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <dt className="sr-only">Kategori</dt>
-              <Layers className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
-              <dd>{job.category}</dd>
-            </div>
-          </dl>
-        </div>
-
-        <div className="mt-4 flex items-end justify-between gap-2 sm:mt-0 sm:flex-none sm:h-full">
-          <button
-            type="button"
-            onClick={() => onToggleBookmark(job)}
-            aria-pressed={isBookmarked}
-            aria-label={
-              isBookmarked
-                ? `Hapus ${job.title} dari simpanan`
-                : `Simpan lowongan ${job.title}`
-            }
-            title={isBookmarked ? "Tersimpan di browser" : "Simpan lowongan"}
-            className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
-              isBookmarked
-                ? "border-amber-300 bg-amber-100/90 text-[#B45309] shadow-xs hover:bg-amber-100"
-                : "border-[#132238]/12 bg-[#FAFBFD] text-[#243B53]/75 hover:border-[#132238]/25 hover:bg-white hover:text-[#132238]"
-            }`}
-          >
-            <Bookmark
-              className={`h-4 w-4 transition-transform duration-150 ${
-                isBookmarked ? "scale-110 fill-[#F59E0B] text-[#B45309]" : ""
-              }`}
-              aria-hidden="true"
-            />
-          </button>
-
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0f172a] px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-200 group-hover:bg-[#F59E0B] group-hover:text-[#0f172a]">
-            Lihat Detail
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </span>
-        </div>
-      </div>
-    </article>
-  );
-}
 
 function FilterOptionPill({
   label,
@@ -480,50 +303,7 @@ export default function LowonganPekerjaanPage() {
   const [showFloatingFilter, setShowFloatingFilter] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
 
-  const rawBookmarks = useSyncExternalStore(
-    subscribeBookmarks,
-    getBookmarksSnapshot,
-    getBookmarksServerSnapshot
-  );
-
-  const bookmarkedIds = useMemo(() => {
-    try {
-      const parsed = JSON.parse(rawBookmarks);
-      return Array.isArray(parsed)
-        ? new Set<number>(parsed.filter((id): id is number => typeof id === "number"))
-        : new Set<number>();
-    } catch {
-      return new Set<number>();
-    }
-  }, [rawBookmarks]);
-
-  const handleToggleBookmark = useCallback(
-    (job: Job) => {
-      const next = new Set(bookmarkedIds);
-      const willSave = !next.has(job.id);
-      if (willSave) {
-        next.add(job.id);
-      } else {
-        next.delete(job.id);
-      }
-
-      try {
-        window.localStorage.setItem(
-          BOOKMARK_STORAGE_KEY,
-          JSON.stringify(Array.from(next))
-        );
-        window.dispatchEvent(new Event(BOOKMARK_EVENT));
-        toast(
-          willSave
-            ? `"${job.title}" disimpan di browser ini`
-            : `"${job.title}" dihapus dari simpanan browser`
-        );
-      } catch {
-        toast.error("Gagal memperbarui simpanan browser.");
-      }
-    },
-    [bookmarkedIds]
-  );
+  const { bookmarkedIds, toggleBookmark: handleToggleBookmark } = useJobBookmarks();
 
   const openMobileSheet = useCallback((section: FilterSection = "all") => {
     setSheetFocus(section);

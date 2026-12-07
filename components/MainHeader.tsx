@@ -16,12 +16,14 @@ const NAV_LINKS = [
 function MainHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [user, setUser] = useState<{
+    id: string;
     name: string;
     email: string;
     role: string;
     hasProfile: boolean;
     profileComplete: boolean;
   } | null>(null);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -40,6 +42,7 @@ function MainHeader() {
       .then((data) => {
         if (data.user) {
           setUser({
+            id: data.user.id,
             name: data.user.name,
             email: data.user.email,
             role: data.user.role,
@@ -51,10 +54,35 @@ function MainHeader() {
       .catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!user?.id) {
+      setProfilePhoto(null);
+      return;
+    }
+
+    const photoKey = `poliran-profile-photo-${user.id}`;
+    const syncPhoto = () => {
+      try {
+        setProfilePhoto(window.localStorage.getItem(photoKey));
+      } catch {
+        setProfilePhoto(null);
+      }
+    };
+
+    syncPhoto();
+    window.addEventListener("storage", syncPhoto);
+    window.addEventListener("profile-photo-updated", syncPhoto);
+    return () => {
+      window.removeEventListener("storage", syncPhoto);
+      window.removeEventListener("profile-photo-updated", syncPhoto);
+    };
+  }, [user?.id]);
+
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
     if (res.ok) {
       setUser(null);
+      setProfilePhoto(null);
       router.push("/");
       router.refresh();
     }
@@ -177,7 +205,7 @@ function MainHeader() {
     : "bg-[#0A192F] border-b border-slate-800";
 
   const navLinkClass = (isActive: boolean) =>
-    `relative min-h-11 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+    `relative min-h-11 whitespace-nowrap rounded-lg px-2 py-2.5 text-sm font-medium transition-colors xl:px-3 ${
       isActive
         ? "text-white font-semibold"
         : isHomePage
@@ -248,7 +276,7 @@ function MainHeader() {
 
         {/* Center Navigation Links - Desktop */}
         <nav
-          className="hidden lg:flex items-center gap-2"
+          className="hidden lg:flex items-center gap-1 xl:gap-2"
           aria-label="Navigasi utama"
         >
           {NAV_LINKS.map((link) => {
@@ -278,8 +306,10 @@ function MainHeader() {
                 aria-expanded={dropdownOpen}
                 aria-haspopup="menu"
               >
-                <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-slate-950 font-bold flex-shrink-0">
-                  {user.hasProfile ? (
+                <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-slate-950 font-bold flex-shrink-0 overflow-hidden">
+                  {profilePhoto ? (
+                    <img src={profilePhoto} alt="" className="h-full w-full object-cover" />
+                  ) : user.hasProfile ? (
                     <User className="w-5 h-5" aria-hidden="true" />
                   ) : (
                     <span className="text-sm">{getInitials(user.name)}</span>

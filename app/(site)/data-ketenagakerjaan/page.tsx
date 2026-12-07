@@ -74,7 +74,7 @@ function Icon({ name, className = "", "aria-label": ariaLabel, style }: { name: 
 function Tooltip({ x, y, label, value, unit, color, visible }: { x: number; y: number; label: string; value: number | string; unit: string; color: string; visible: boolean }) {
   if (!visible) return null;
   return (
-    <g pointer-events="none">
+    <g pointerEvents="none">
       <rect
         x={x - 70}
         y={y - 50}

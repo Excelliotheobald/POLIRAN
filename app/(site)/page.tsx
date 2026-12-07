@@ -1,7 +1,10 @@
 "use client";
 
 import { Fragment, useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import type { FormEvent } from "react";
+import Link from "next/link";
+import JobCard from "@/components/JobCard";
+import { JOBS, useJobBookmarks } from "@/lib/jobs";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -12,17 +15,6 @@ type ServiceCategory = {
   title: string;
   description: string;
   itemClassName: string;
-};
-
-type EmploymentType = "Full Time" | "Part Time";
-
-type Job = {
-  id: string;
-  title: string;
-  company: string;
-  location: string;
-  employment: EmploymentType;
-  logo: ReactNode;
 };
 
 type FeaturedProgram = {
@@ -69,55 +61,6 @@ const SERVICE_CATEGORIES: ServiceCategory[] = [
 ];
 
 const TRENDING_KEYWORDS = ["IT Support", "Admin Staff", "Security", "Barista"];
-
-const JOBS: Job[] = [
-  {
-    id: "bca-staff-it-support",
-    title: "Staff IT Support",
-    company: "PT Bank Central Asia Tbk",
-    location: "Jakarta Selatan",
-    employment: "Full Time",
-    logo: (
-      <div className="flex items-center space-x-2">
-        <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-700 flex items-center justify-center font-black text-xs">
-          <i className="fa-solid fa-building-columns" />
-        </div>
-        <span className="font-bold text-blue-800 text-base tracking-tight">
-          BCA
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: "indofood-marketing-staff",
-    title: "Marketing Staff",
-    company: "PT Indofood Sukses Makmur",
-    location: "Tangerang",
-    employment: "Full Time",
-    logo: (
-      <div className="flex items-center space-x-1.5">
-        <span className="font-serif italic font-extrabold text-blue-600 text-lg tracking-tight">
-          Indofood
-        </span>
-      </div>
-    ),
-  },
-  {
-    id: "astra-admin-staff",
-    title: "Admin Staff",
-    company: "PT Astra International Tbk",
-    location: "Jakarta",
-    employment: "Part Time",
-    logo: (
-      <div className="flex items-center space-x-1.5">
-        <div className="w-5 h-3 bg-blue-700 rounded-sm" />
-        <span className="font-bold text-blue-900 tracking-wider text-sm">
-          ASTRA
-        </span>
-      </div>
-    ),
-  },
-];
 
 const FEATURED_PROGRAMS: FeaturedProgram[] = [
   {
@@ -282,52 +225,17 @@ function QuickAccessBanner() {
 /* END: QuickAccessBanner */
 
 /* -------------------------------------------------------------------------- */
-/*  BEGIN: JobCard                                                            */
-/* -------------------------------------------------------------------------- */
-
-function JobCard({ job }: { job: Job }) {
-  const badgeClassName =
-    job.employment === "Part Time"
-      ? "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-100"
-      : "px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-600 border border-emerald-100";
-
-  return (
-    <div
-      data-purpose="job-card"
-      className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200 transition-all flex flex-col justify-between"
-    >
-      <div>
-        {/* Header: Company Logo */}
-        <div className="mb-4">{job.logo}</div>
-        {/* Job Title and Company */}
-        <h3 className="font-bold text-slate-900 text-base hover:text-amber-600 transition-colors cursor-pointer">
-          {job.title}
-        </h3>
-        <p className="text-xs text-slate-500 mt-1 font-medium">{job.company}</p>
-      </div>
-      {/* Card Footer Meta */}
-      <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs">
-        <span className="text-slate-500 flex items-center">
-          <i className="fa-solid fa-location-dot text-slate-400 mr-1.5 text-xs" />
-          {job.location}
-        </span>
-        <span className={badgeClassName}>{job.employment}</span>
-      </div>
-    </div>
-  );
-}
-/* END: JobCard */
-
-/* -------------------------------------------------------------------------- */
 /*  BEGIN: LowonganTerbaruSection                                             */
 /* -------------------------------------------------------------------------- */
 
 function LowonganTerbaruSection({ query }: { query: string }) {
+  const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
+
   const visibleJobs = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    if (!keyword) return JOBS;
+    if (!keyword) return JOBS.slice(0, 3);
     return JOBS.filter((job) =>
-      [job.title, job.company, job.location, job.employment]
+      [job.title, job.company, job.location, job.employment, job.category]
         .join(" ")
         .toLowerCase()
         .includes(keyword),
@@ -341,17 +249,32 @@ function LowonganTerbaruSection({ query }: { query: string }) {
       className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 py-14 scroll-mt-20"
     >
       {/* Section Header */}
-      <div className="flex items-center space-x-3 mb-7">
-        <span className="w-1.5 h-6 bg-amber-500 rounded-full inline-block" />
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
-          Lowongan Terbaru
-        </h2>
+      <div className="flex items-center justify-between gap-4 mb-7">
+        <div className="flex items-center space-x-3">
+          <span className="w-1.5 h-6 bg-amber-500 rounded-full inline-block" />
+          <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
+            Lowongan Terbaru
+          </h2>
+        </div>
+        <Link
+          href="/lowongan-pekerjaan"
+          className="text-xs sm:text-sm font-semibold text-[#132238] hover:text-amber-600 transition-colors inline-flex items-center gap-1.5"
+        >
+          <span>Lihat Semua</span>
+          <i className="fa-solid fa-arrow-right text-xs" />
+        </Link>
       </div>
 
       {/* Job Cards Grid & Promo Card */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
         {visibleJobs.map((job) => (
-          <JobCard key={job.id} job={job} />
+          <JobCard
+            key={job.id}
+            job={job}
+            isBookmarked={bookmarkedIds.has(job.id)}
+            onToggleBookmark={toggleBookmark}
+            detailHref="/lowongan-pekerjaan"
+          />
         ))}
 
         {visibleJobs.length === 0 && (

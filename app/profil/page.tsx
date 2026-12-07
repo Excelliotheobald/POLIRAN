@@ -162,6 +162,7 @@ export default function ProfilPelamarPage() {
       try {
         window.localStorage.setItem(`poliran-profile-photo-${user.id}`, reader.result);
         setProfilePhoto(reader.result);
+        window.dispatchEvent(new Event("profile-photo-updated"));
         toast.success("Foto profil berhasil diperbarui.");
       } catch {
         toast.error("Foto belum bisa disimpan. Coba gunakan gambar yang lebih kecil.");
@@ -175,6 +176,7 @@ export default function ProfilPelamarPage() {
     try {
       window.localStorage.removeItem(`poliran-profile-photo-${user.id}`);
       setProfilePhoto(null);
+      window.dispatchEvent(new Event("profile-photo-updated"));
       toast.success("Foto profil berhasil dihapus.");
     } catch {
       toast.error("Gagal menghapus foto profil.");

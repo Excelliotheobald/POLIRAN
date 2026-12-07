@@ -174,11 +174,11 @@ export default function FAQPage() {
 
   return (
     <main className="min-h-screen flex flex-col pt-20">
-      <section className="px-3 sm:px-6 lg:px-8 pb-16 sm:pb-20 pt-8 sm:pt-12 lg:pt-16">
+      <section className="px-4 sm:px-6 lg:px-8 pb-8 sm:pb-12 lg:pb-20 pt-6 sm:pt-10 lg:pt-16">
         <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-0 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-start">
             {/* Left column */}
-            <div className="space-y-5 sm:space-y-6 lg:space-y-7">
+            <div className="min-w-0 space-y-5 sm:space-y-6 lg:space-y-7">
               <div className="space-y-4 sm:space-y-5">
                 <h1 className="text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-[#0f172a] leading-[1.15] max-w-[46ch]">
                   Pertanyaan yang Sering Diajukan
@@ -191,7 +191,7 @@ export default function FAQPage() {
               {/* Search bar */}
               <div className="relative">
                 <Search
-                  className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 w-5 h-5 sm:h-6 sm:w-6 text-[#132238]/40 pointer-events-none"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#132238]/40 pointer-events-none"
                   aria-hidden="true"
                 />
                 <input
@@ -200,17 +200,17 @@ export default function FAQPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari pertanyaan..."
-                  className="w-full h-12 sm:h-13 pl-12 sm:pl-14 pr-10 rounded-xl bg-white border border-slate-200/80 text-[#0f172a] placeholder-[#132238]/35 text-sm sm:text-base outline-none shadow-sm focus:border-[#132238] focus:ring-2 focus-ring-[#132238]/20 transition-all duration-200"
+                  className="w-full h-12 pl-11 sm:pl-12 pr-11 rounded-xl bg-white border border-slate-200/80 text-[#0f172a] placeholder-[#132238]/35 text-base outline-none shadow-sm focus:border-[#132238] focus:ring-2 focus:ring-[#132238]/20 transition-all duration-200"
                   aria-describedby="search-hint"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={clearSearch}
-                    className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 p-1.5 sm:p-2 text-[#132238]/50 hover:text-[#132238] hover:bg-[#132238]/10 rounded-full transition-colors"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center text-[#132238]/50 hover:text-[#132238] hover:bg-[#132238]/10 rounded-full transition-colors"
                     aria-label="Hapus pencarian"
                   >
-                    <X className="w-5 h-5 sm:h-6 sm:w-6" />
+                    <X className="w-5 h-5" />
                   </button>
                 )}
                 <p id="search-hint" className="sr-only">
@@ -233,13 +233,13 @@ export default function FAQPage() {
                               aria-expanded={isOpen}
                               aria-controls={`faq-answer-${item.id}`}
                               id={`faq-question-${item.id}`}
-                              className="w-full px-5 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20 focus-visible:ring-inset hover:bg-[#F1F5F9] transition-colors"
+                              className="w-full px-4 sm:px-5 py-4 flex items-center justify-between gap-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20 focus-visible:ring-inset hover:bg-[#F1F5F9] transition-colors"
                             >
-                              <span className="text-sm sm:text-base font-medium text-[#0f172a] leading-relaxed pr-8">
+                              <span className="text-[15px] sm:text-base font-medium text-[#0f172a] leading-relaxed pr-2">
                                 {item.question}
                               </span>
                               <ChevronDown
-                                className={`w-4 h-4 sm:w-5 sm:h-5 text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+                                className={`w-5 h-5 text-slate-400 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
                                 aria-hidden="true"
                               />
                             </button>
@@ -249,10 +249,10 @@ export default function FAQPage() {
                             role="region"
                             aria-labelledby={`faq-question-${item.id}`}
                             className={`overflow-hidden transition-all duration-300 ease-out ${
-                              isOpen ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0"
+                              isOpen ? "max-h-[40rem] opacity-100" : "max-h-0 opacity-0"
                             }`}
                           >
-                            <div className="px-5 sm:px-6 pb-3.5 sm:pb-4 text-[#64748B] text-sm sm:text-base leading-relaxed border-t border-slate-100/60">
+                            <div className="px-4 sm:px-5 pb-4 pt-3 text-[#64748B] text-sm sm:text-base leading-relaxed border-t border-slate-100/60">
                               {item.answer}
                             </div>
                           </dd>
@@ -261,9 +261,9 @@ export default function FAQPage() {
                     })}
                   </dl>
                 ) : (
-                  <div className="px-5 sm:px-6 py-12 sm:py-16 text-center">
-                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-xl mx-auto mb-3 sm:mb-4">
-                      <Search className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
+                  <div className="px-4 sm:px-5 py-12 sm:py-16 text-center">
+                    <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 sm:mb-4">
+                      <Search className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <p className="text-sm sm:text-base text-[#64748B]">
                       {searchQuery
@@ -274,9 +274,9 @@ export default function FAQPage() {
                       <button
                         type="button"
                         onClick={clearSearch}
-                        className="mt-3 sm:mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-[#132238] text-white text-sm sm:text-base font-semibold hover:bg-[#243B53] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
+                        className="mt-3 sm:mt-4 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg bg-[#132238] text-white text-sm sm:text-base font-semibold hover:bg-[#243B53] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
                       >
-                        <X className="w-4 h-4 sm:h-5 sm:w-5" />
+                        <X className="w-4 h-4" />
                         Hapus filter pencarian
                       </button>
                     )}
@@ -286,7 +286,7 @@ export default function FAQPage() {
             </div>
 
             {/* Right column */}
-            <div className="hidden lg:flex flex-col items-center justify-start space-y-5 sm:space-y-6">
+            <div className="hidden lg:flex lg:sticky lg:top-28 self-start flex-col items-center justify-start space-y-5 sm:space-y-6">
               <div className="relative w-full max-w-md">
                 <FaqIllustration />
                 <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 w-full max-w-xs sm:max-w-sm px-4 pt-4 pb-2 sm:pb-3">
@@ -317,24 +317,24 @@ export default function FAQPage() {
       </section>
 
       {/* Mobile contact strip */}
-      <section className="lg:hidden px-3 sm:px-6 lg:px-8 pb-16 sm:pb-20">
+      <section className="lg:hidden px-4 sm:px-6 pb-12 sm:pb-16">
         <div className="max-w-7xl mx-auto">
-          <div className="bg-[#132238] rounded-2xl p-6 sm:p-8 text-white">
-            <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider mb-4 sm:mb-5">
+          <div className="bg-[#132238] rounded-2xl p-5 sm:p-7 text-white">
+            <h3 className="text-sm sm:text-base font-bold uppercase tracking-wider mb-4">
               Butuh bantuan lebih lanjut?
             </h3>
-            <div className="space-y-3 sm:space-y-4">
+            <div className="space-y-3">
               <a
                 href="mailto:poliran@polri.go.id"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
               >
-                <Mail className="w-4 h-4 sm:h-5 sm:w-5" /> Hubungi via email
+                <Mail className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> Hubungi via email
               </a>
               <a
                 href="tel:110"
-                className="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
+                className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#F59E0B] text-sm sm:text-base transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
               >
-                <Phone className="w-4 h-4 sm:h-5 sm:w-5" /> Hubungi 110
+                <Phone className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" /> Hubungi 110
               </a>
             </div>
           </div>

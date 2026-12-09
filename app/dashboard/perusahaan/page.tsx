@@ -184,7 +184,7 @@ export default function PerusahaanDashboardPage() {
     <div className="space-y-6 sm:space-y-8">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#132238]">
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#142540]">
             Selamat datang, {user.name}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -210,7 +210,7 @@ export default function PerusahaanDashboardPage() {
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   {stat.label}
                 </p>
-                <p className="mt-1 text-2xl sm:text-3xl font-extrabold text-[#132238]">
+                <p className="mt-1 text-2xl sm:text-3xl font-extrabold text-[#142540]">
                   {stat.value}
                 </p>
               </div>
@@ -224,7 +224,7 @@ export default function PerusahaanDashboardPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="lg:col-span-2 bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-[#132238] mb-5">
+          <h2 className="text-lg font-bold text-[#142540] mb-5">
             Progres Verifikasi Mitra
           </h2>
           <div className="space-y-4">
@@ -276,7 +276,7 @@ export default function PerusahaanDashboardPage() {
 
         <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-[#132238]">
+            <h2 className="text-lg font-bold text-[#142540]">
               Status Verifikasi
             </h2>
           </div>
@@ -314,7 +314,7 @@ export default function PerusahaanDashboardPage() {
                 {!profile && <Building2 className="w-5 h-5" />}
               </div>
               <div>
-                <p className="font-semibold text-[#132238]">
+                <p className="font-semibold text-[#142540]">
                   {isVerified
                     ? "Terverifikasi"
                     : isPending
@@ -345,7 +345,7 @@ export default function PerusahaanDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-[#132238]">Aksi Cepat</h2>
+            <h2 className="text-lg font-bold text-[#142540]">Aksi Cepat</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             {quickActions.map((action, index) => (
@@ -357,7 +357,7 @@ export default function PerusahaanDashboardPage() {
                 <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600">
                   <action.icon className="w-5 h-5" />
                 </div>
-                <span className="text-sm font-semibold text-[#132238] text-center">
+                <span className="text-sm font-semibold text-[#142540] text-center">
                   {action.label}
                 </span>
                 <span className="text-xs text-slate-500 text-center">
@@ -370,7 +370,7 @@ export default function PerusahaanDashboardPage() {
 
         <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
           <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-[#132238]">
+            <h2 className="text-lg font-bold text-[#142540]">
               Profil Perusahaan
             </h2>
             {profile && (
@@ -467,7 +467,7 @@ export default function PerusahaanDashboardPage() {
               </p>
               <Link
                 href="/dashboard/perusahaan/profil"
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#132238] text-white rounded-lg text-sm font-semibold hover:bg-[#0b172a] transition-colors"
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
               >
                 <Plus className="w-4 h-4" />
                 <span>Lengkapi Profil</span>
@@ -479,12 +479,12 @@ export default function PerusahaanDashboardPage() {
 
       <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-bold text-[#132238]">
+          <h2 className="text-lg font-bold text-[#142540]">
             Lowongan Kerja Perusahaan
           </h2>
           <Link
             href="/dashboard/perusahaan/lowongan"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#132238] text-white rounded-lg text-sm font-semibold hover:bg-[#0b172a] transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Buat Lowongan</span>
@@ -500,7 +500,7 @@ export default function PerusahaanDashboardPage() {
       </section>
 
       <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
-        <h2 className="text-lg font-bold text-[#132238] mb-5">
+        <h2 className="text-lg font-bold text-[#142540] mb-5">
           Pelamar Terbaru
         </h2>
         <div className="text-center py-12">

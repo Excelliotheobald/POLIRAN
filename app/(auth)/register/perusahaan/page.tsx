@@ -141,8 +141,27 @@ export default function RegisterCompanyPage() {
         return;
       }
 
-      toast.success("Pendaftaran berhasil. Akun mitra telah dibuat.");
-      router.push("/login/perusahaan");
+      // Pendaftaran akun mitra berhasil; langsung login + masuk dashboard perusahaan.
+      const loginRes = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          identifier: email.trim().toLowerCase(),
+          password,
+          rememberMe: true,
+        }),
+      });
+      const loginData = await loginRes.json().catch(() => null);
+
+      if (!loginRes.ok || loginData?.user?.role !== "COMPANY") {
+        toast.success("Pendaftaran berhasil. Silakan masuk dengan akun perusahaan.");
+        router.push("/login/perusahaan");
+        return;
+      }
+
+      toast.success("Pendaftaran berhasil. Anda sudah masuk.");
+      router.push("/dashboard/perusahaan");
+      router.refresh();
     } catch {
       setFormError("Terjadi kesalahan jaringan. Silakan coba lagi.");
     } finally {

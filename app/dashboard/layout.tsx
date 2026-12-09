@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, User, Building2, LayoutDashboard, Briefcase, GraduationCap, ShieldCheck, Menu, X } from "lucide-react";
+import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Bell, GraduationCap, Search, ShieldCheck, Menu, X } from "lucide-react";
 
 const PELAMAR_NAV = [
   { href: "/dashboard/pelamar", label: "Dashboard", icon: LayoutDashboard },
@@ -60,69 +60,28 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isPerusahaan = user?.role === "COMPANY";
   const navLinks = isPelamar ? PELAMAR_NAV : PERUSAHAAN_NAV;
   const dashboardHref = isPelamar ? "/dashboard/pelamar" : "/dashboard/perusahaan";
+  const currentLink = navLinks.find((link) => pathname === link.href);
+  const pageTitle = currentLink?.label ?? (isPelamar ? "Dashboard Pelamar" : "Dashboard Perusahaan");
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col">
-      <header
-        className="fixed inset-x-0 top-0 z-50 h-16 bg-[#0A192F] border-b border-slate-800 transition-all duration-300"
-      >
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 h-full flex items-center justify-between">
-          <Link
-            className="flex items-center gap-3 flex-shrink-0"
-            href={dashboardHref}
+      <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-7">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href={dashboardHref} aria-label="Kembali ke dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><ArrowLeft className="h-4 w-4" /></Link>
+          <div className="hidden items-center gap-2 text-[11px] text-slate-400 sm:flex"><span>Ruang Kerja</span><span>/</span><span className="text-slate-600">Dashboard</span><span>/</span><span className="font-semibold text-[#142540]">{pageTitle}</span></div>
+          <p className="truncate text-[13px] font-bold text-[#142540] sm:hidden">{pageTitle}</p>
+        </div>
+        <div className="flex items-center gap-2 sm:gap-3">
+          <div className="relative hidden md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input aria-label="Cari" placeholder="Cari di dashboard..." className="h-9 w-56 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-[11px] outline-none focus:border-[#fbbf24]" /></div>
+          <button type="button" aria-label="Notifikasi" className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"><Bell className="h-4 w-4" /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-500" /></button>
+          <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#142540] text-white"><Building2 className="h-4 w-4" /></div><div><p className="text-[11px] font-semibold">{user?.name ?? "Pengguna"}</p><p className="text-[10px] text-slate-500">{isPelamar ? "Pelamar" : isPerusahaan ? "Mitra perusahaan" : "Pengguna"}</p></div></div>
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors md:hidden"
+            aria-label="Menu"
           >
-            <div className="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-slate-950 font-bold">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div className="hidden sm:block flex flex-col">
-              <span className="text-lg font-extrabold tracking-wider text-white leading-none">POLIRAN</span>
-              <span className="text-[10px] font-medium text-slate-300 tracking-wide">Polisi Peduli Pengangguran</span>
-            </div>
-          </Link>
-
-          <nav className="hidden md:flex items-center space-x-1">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.label}
-                  className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                    isActive
-                      ? "bg-white/10 text-white"
-                      : "text-slate-300 hover:text-white hover:bg-white/5"
-                  }`}
-                  href={link.href}
-                >
-                  <link.icon className="w-4 h-4" aria-hidden="true" />
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center space-x-3">
-            <div className="hidden sm:flex items-center gap-3 px-3 py-1.5 rounded-full bg-white/5 border border-white/10">
-              <span className="text-xs font-medium text-slate-200">{user?.name ?? "Pengguna"}</span>
-              <span className="w-px h-5 bg-white/20" />
-              <span className="text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
-                {isPelamar ? "Pelamar" : isPerusahaan ? "Perusahaan" : "Pengguna"}
-              </span>
-            </div>
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
-              aria-label="Keluar"
-            >
-              <LogOut className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
-              aria-label="Menu"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
       </header>
 
@@ -131,44 +90,53 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0A192F] border-r border-slate-800 transform transition-transform duration-300 md:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 w-64 border-r border-slate-200 bg-white transform transition-transform duration-300 md:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
         }`}
       >
-        <div className="flex flex-col h-full pt-16">
-          <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+        <div className="flex h-full flex-col">
+          {/* Match Lowongan Buat sidebar */}
+          <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-5">
+            <img src="/polri.png" alt="Lambang Polri" className="h-10 w-10 object-contain" />
+            <div className="min-w-0"><p className="text-sm font-extrabold tracking-[0.16em] text-[#142540]">POLIRAN</p><p className="text-[10px] text-slate-500">Dashboard Perusahaan</p></div>
+          </div>
+          <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Navigasi perusahaan">
+            <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Menu utama</p>
             {navLinks.map((link) => {
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.label}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12px] font-semibold transition ${
                     isActive
-                      ? "bg-white/10 text-white"
-                      : "text-slate-300 hover:text-white hover:bg-white/5"
+                      ? "bg-[#142540] text-white shadow-sm"
+                      : "text-slate-600 hover:bg-slate-50 hover:text-[#142540]"
                   }`}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
                 >
-                  <link.icon className="w-5 h-5" aria-hidden="true" />
+                  <link.icon className={`h-4 w-4 ${isActive ? "text-[#fbbf24]" : ""}`} aria-hidden="true" />
                   <span>{link.label}</span>
                 </Link>
               );
             })}
           </nav>
-          <div className="p-3 border-t border-slate-800">
+  
+
+
+          <div className="border-t border-slate-200 p-3">
             <button
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-white/5 transition-colors"
+              className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12px] font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-[#142540]"
             >
-              <LogOut className="w-5 h-5" />
+              <LogOut className="w-4 h-4" />
               <span>Keluar</span>
             </button>
           </div>
         </div>
       </aside>
 
-      <main className="flex-1 pt-16 md:ml-0 lg:ml-0 min-h-screen">
+      <main className="flex-1 md:ml-64 min-h-screen">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 py-6 sm:py-8">
           {children}
         </div>

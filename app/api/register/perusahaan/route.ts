@@ -115,6 +115,14 @@ export async function POST(request: Request) {
         phone: picPhone,
         passwordHash,
         role: "COMPANY",
+        companyProfile: {
+          create: {
+            companyName: company ?? picName,
+            address,
+            city,
+            npwp,
+          },
+        },
       },
       select: { id: true, name: true, email: true, phone: true, role: true },
     });

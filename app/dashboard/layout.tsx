@@ -14,7 +14,7 @@ const PELAMAR_NAV = [
 
 const PERUSAHAAN_NAV = [
   { href: "/dashboard/perusahaan", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/perusahaan/lowongan", label: "Kelola Lowongan", icon: Briefcase },
+  { href: "/dashboard/perusahaan/lowongan/buat", label: "Buat Lowongan", icon: Briefcase },
   { href: "/dashboard/perusahaan/profil", label: "Profil Perusahaan", icon: Building2 },
   { href: "/dashboard/perusahaan/verifikasi", label: "Status Verifikasi", icon: ShieldCheck },
 ];

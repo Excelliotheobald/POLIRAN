@@ -19,16 +19,19 @@ import {
   X,
 } from "lucide-react";
 import JobCard from "@/components/JobCard";
-import { JOBS, useJobBookmarks } from "@/lib/jobs";
+import { useJobBookmarks, useOpenJobs } from "@/lib/jobs";
+import {
+  EMPLOYMENT_TYPES,
+  JOB_CITIES,
+  JOB_LEVELS,
+  shortEmploymentLabel,
+} from "@/lib/job-options";
 
 type FilterSection = "all" | "lokasi" | "jenis" | "pengalaman";
 
-const EMPLOYMENT_OPTIONS = ["Semua", "Full Time", "Part Time"] as const;
-const EXPERIENCE_OPTIONS = ["Semua", "Fresh Graduate", "1–3 Tahun", ">3 Tahun"] as const;
-const LOCATION_OPTIONS = [
-  "Semua",
-  ...Array.from(new Set(JOBS.map((job) => job.location))),
-];
+const EMPLOYMENT_OPTIONS = ["Semua", ...EMPLOYMENT_TYPES.map(shortEmploymentLabel)];
+const EXPERIENCE_OPTIONS = ["Semua", ...JOB_LEVELS];
+const LOCATION_OPTIONS = ["Semua", ...JOB_CITIES];
 
 const POPULAR_KEYWORDS = [
   "Administrasi",
@@ -38,8 +41,8 @@ const POPULAR_KEYWORDS = [
   "Software Developer",
 ];
 
-type EmploymentFilter = (typeof EMPLOYMENT_OPTIONS)[number];
-type ExperienceFilter = (typeof EXPERIENCE_OPTIONS)[number];
+type EmploymentFilter = string;
+type ExperienceFilter = string;
 
 function FilterOptionPill({
   label,
@@ -266,7 +269,7 @@ function MobileFilterSheet({
             <span className="block text-xs font-bold uppercase tracking-wider text-slate-500">
               Pengalaman
             </span>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-1.5">
               {EXPERIENCE_OPTIONS.map((option) => (
                 <FilterOptionPill
                   key={option}
@@ -304,6 +307,7 @@ export default function LowonganPekerjaanPage() {
   const [savedOnly, setSavedOnly] = useState(false);
 
   const { bookmarkedIds, toggleBookmark: handleToggleBookmark } = useJobBookmarks();
+  const { status: jobsStatus, jobs, retry: retryJobs } = useOpenJobs();
 
   const openMobileSheet = useCallback((section: FilterSection = "all") => {
     setSheetFocus(section);
@@ -357,7 +361,7 @@ export default function LowonganPekerjaanPage() {
   const filteredJobs = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return JOBS.filter((job) => {
+    return jobs.filter((job) => {
       const matchesQuery =
         !normalizedQuery ||
         [job.title, job.company, job.location, job.category]
@@ -384,7 +388,7 @@ export default function LowonganPekerjaanPage() {
         matchesSaved
       );
     });
-  }, [bookmarkedIds, employment, experience, location, query, savedOnly]);
+  }, [bookmarkedIds, employment, experience, jobs, location, query, savedOnly]);
 
   const clearFilters = () => {
     setQuery("");
@@ -632,7 +636,7 @@ export default function LowonganPekerjaanPage() {
                         Pengalaman
                       </span>
                     </label>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 gap-1.5">
                       {EXPERIENCE_OPTIONS.map((option) => (
                         <FilterOptionPill
                           key={option}
@@ -683,7 +687,35 @@ export default function LowonganPekerjaanPage() {
                 data-scroll-pane="jobs"
                 className="lg:absolute lg:inset-0 lg:overflow-y-auto lg:overscroll-contain lg:pr-2 lg:[scrollbar-gutter:stable] [scrollbar-width:thin] [scrollbar-color:rgba(19,34,56,0.22)_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-[#132238]/20"
               >
-                {filteredJobs.length > 0 ? (
+                {jobsStatus === "loading" ? (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6" aria-busy="true" aria-label="Memuat lowongan">
+                    {[0, 1, 2, 3].map((item) => (
+                      <div key={item} className="h-[196px] animate-pulse border border-[#132238]/10 bg-white" />
+                    ))}
+                  </div>
+                ) : jobsStatus === "error" ? (
+                  <div className="rounded-2xl border border-[#132238]/10 bg-white p-10 text-center shadow-xs" role="alert">
+                    <h2 className="font-bold text-[#132238]">Lowongan belum bisa dimuat</h2>
+                    <p className="mt-1 text-sm text-[#6E6B63]">Periksa koneksi Anda, lalu coba lagi.</p>
+                    <button
+                      type="button"
+                      onClick={retryJobs}
+                      className="mt-5 rounded-full bg-[#132238] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#243B53]"
+                    >
+                      Coba lagi
+                    </button>
+                  </div>
+                ) : jobs.length === 0 ? (
+                  <div className="rounded-2xl border border-[#132238]/10 bg-white p-10 text-center shadow-xs">
+                    <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F59E0B]/12">
+                      <BriefcaseBusiness className="h-5 w-5 text-[#B45309]" aria-hidden="true" />
+                    </span>
+                    <h2 className="mt-3 font-bold text-[#132238]">Belum ada lowongan dibuka</h2>
+                    <p className="mt-1 text-sm text-[#6E6B63]">
+                      Lowongan dari mitra perusahaan akan tampil di sini setelah dipublikasikan.
+                    </p>
+                  </div>
+                ) : filteredJobs.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
                     {filteredJobs.map((job) => (
                       <JobCard

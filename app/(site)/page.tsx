@@ -4,7 +4,7 @@ import { Fragment, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import JobCard from "@/components/JobCard";
-import { JOBS, useJobBookmarks } from "@/lib/jobs";
+import { useJobBookmarks, useOpenJobs } from "@/lib/jobs";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -230,17 +230,18 @@ function QuickAccessBanner() {
 
 function LowonganTerbaruSection({ query }: { query: string }) {
   const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
+  const { status: jobsStatus, jobs } = useOpenJobs();
 
   const visibleJobs = useMemo(() => {
     const keyword = query.trim().toLowerCase();
-    if (!keyword) return JOBS.slice(0, 3);
-    return JOBS.filter((job) =>
+    if (!keyword) return jobs.slice(0, 3);
+    return jobs.filter((job) =>
       [job.title, job.company, job.location, job.employment, job.category]
         .join(" ")
         .toLowerCase()
         .includes(keyword),
     );
-  }, [query]);
+  }, [jobs, query]);
 
   return (
     <section
@@ -277,7 +278,25 @@ function LowonganTerbaruSection({ query }: { query: string }) {
           />
         ))}
 
-        {visibleJobs.length === 0 && (
+        {jobsStatus === "loading" &&
+          [0, 1, 2].map((item) => (
+            <div key={item} className="h-[196px] animate-pulse rounded-2xl border border-slate-100 bg-white" aria-hidden="true" />
+          ))}
+
+        {jobsStatus !== "loading" && visibleJobs.length === 0 && !query.trim() && (
+          <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center md:col-span-2 lg:col-span-3">
+            <h3 className="font-bold text-slate-900 text-base mb-1">
+              {jobsStatus === "error" ? "Lowongan belum bisa dimuat" : "Belum ada lowongan dibuka"}
+            </h3>
+            <p className="text-xs text-slate-500 leading-relaxed">
+              {jobsStatus === "error"
+                ? "Muat ulang halaman untuk mencoba lagi."
+                : "Lowongan dari mitra perusahaan akan tampil di sini setelah dipublikasikan."}
+            </p>
+          </div>
+        )}
+
+        {jobsStatus !== "loading" && visibleJobs.length === 0 && query.trim() && (
           <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center">
             <div className="w-12 h-12 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center text-xl mb-4">
               <i className="fa-solid fa-magnifying-glass" />

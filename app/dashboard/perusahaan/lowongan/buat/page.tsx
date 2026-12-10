@@ -1,36 +1,42 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { toast } from "sonner";
 import JobCreationStepper from "@/components/JobCreationStepper";
-import { saveJobDraft } from "@/lib/job-draft";
+import { saveJobDraft, JOB_DRAFT_KEY } from "@/lib/job-draft";
+import {
+  DESCRIPTION_MAX,
+  DESCRIPTION_MIN,
+  EMPLOYMENT_TYPES,
+  JOB_BENEFITS,
+  JOB_CATEGORIES,
+  JOB_CITIES,
+  JOB_LEVELS,
+  JOB_PROVINCES,
+  JOB_SUBCATEGORIES,
+  SALARY_PERIODS,
+  WORK_SYSTEMS,
+  todayInJakarta,
+  validateJobPosting,
+  type JobPostingInput,
+} from "@/lib/job-options";
 import {
   ArrowLeft,
   ArrowRight,
-  Bell,
   BriefcaseBusiness,
-  Building2,
   Check,
   CheckCircle2,
   ChevronDown,
   CircleHelp,
   FileText,
-  LayoutDashboard,
   MapPin,
   Minus,
   Plus,
-  Search,
-  Settings,
-  ShieldCheck,
   UsersRound,
 } from "lucide-react";
 
-const navItems = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Lowongan Pekerjaan", href: "/lowongan/buat", icon: BriefcaseBusiness, active: true },
-  { label: "Pelamar", href: "/dashboard#pelamar", icon: UsersRound },
-  { label: "Pengaturan", href: "/dashboard#pengaturan", icon: Settings },
-];
 
 const fieldClass =
   "h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#fbbf24] focus:bg-white focus:ring-2 focus:ring-[#fbbf24]/25";
@@ -71,9 +77,13 @@ function SelectField({
 
 export default function CreateJobPage() {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
-  const [quota, setQuota] = useState(2);
+  const router = useRouter();
+  const [quota, setQuota] = useState(1);
   const [workSystem, setWorkSystem] = useState("WFO");
   const [jobTitle, setJobTitle] = useState("");
+  const [category, setCategory] = useState("");
+  const [subcategory, setSubcategory] = useState("");
+  const [level, setLevel] = useState("");
   const [employmentType, setEmploymentType] = useState("");
   const [province, setProvince] = useState("");
   const [city, setCity] = useState("");
@@ -86,10 +96,91 @@ export default function CreateJobPage() {
   const [fixedSalary, setFixedSalary] = useState("");
   const [salaryPeriod, setSalaryPeriod] = useState("Per Bulan");
   const [skills, setSkills] = useState<string[]>([]);
+  const [skillInput, setSkillInput] = useState("");
   const [selectedBenefits, setSelectedBenefits] = useState<string[]>([]);
-  const [deadline, setDeadline] = useState("2026-12-15");
+  const [deadline, setDeadline] = useState("");
   const [integrityAccepted, setIntegrityAccepted] = useState(false);
   const [notice, setNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const formInput = (): JobPostingInput => ({
+    title: jobTitle,
+    category,
+    subcategory,
+    quota,
+    employmentType,
+    level,
+    workSystem,
+    province,
+    city,
+    address,
+    description,
+    responsibilities,
+    skills,
+    benefits: selectedBenefits,
+    salaryMode,
+    minimumSalary,
+    maximumSalary,
+    fixedSalary,
+    salaryPeriod,
+    deadline,
+    integrityAccepted,
+  });
+
+  // Validates only the steps before `nextStep`; later steps are not filled in yet.
+  const goToStep = (nextStep: 1 | 2 | 3 | 4) => {
+    if (nextStep > step) {
+      const result = validateJobPosting(formInput());
+      if (!result.ok && result.step < nextStep) {
+        setStep(result.step);
+        toast.error(result.error);
+        return;
+      }
+    }
+    setStep(nextStep);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const addSkill = () => {
+    const value = skillInput.trim();
+    if (!value) return;
+    if (!skills.includes(value)) setSkills((items) => [...items, value]);
+    setSkillInput("");
+  };
+
+  const submitJob = async () => {
+    const result = validateJobPosting(formInput());
+    if (!result.ok) {
+      setStep(result.step);
+      toast.error(result.error);
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/lowongan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formInput()),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        if (data?.step) setStep(data.step);
+        toast.error(data?.error ?? "Lowongan belum bisa disimpan.");
+        if (res.status === 401) router.push("/login/perusahaan");
+        return;
+      }
+      try {
+        window.sessionStorage.removeItem(JOB_DRAFT_KEY);
+      } catch {}
+      toast.success("Lowongan dipublikasikan dan sudah tampil di halaman Lowongan Pekerjaan.");
+      router.push("/dashboard/perusahaan");
+    } catch {
+      toast.error("Terjadi kesalahan jaringan. Silakan coba lagi.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const showFrontendNotice = (message: string) => {
     setNotice(message);
@@ -120,33 +211,33 @@ export default function CreateJobPage() {
               <div className="space-y-7 px-5 py-6 sm:px-7">
                 <div className="grid gap-5 md:grid-cols-2">
                   <div className="md:col-span-2"><label className={labelClass} htmlFor="position-title">Nama Posisi Pekerjaan <span className="text-rose-500">*</span></label><input id="position-title" value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} placeholder="Contoh: Staff Administrasi & Operasional" className={fieldClass} /><p className="mt-1.5 text-[10px] text-slate-400">Gunakan nama posisi yang jelas dan mudah dipahami pencari kerja.</p></div>
-                  <SelectField id="job-category" label="Kategori Pekerjaan" icon={BriefcaseBusiness} required><option value="" disabled>Pilih kategori pekerjaan</option><option>Teknologi Informasi &amp; Digital</option><option>Manufaktur &amp; Produksi Pabrik</option><option>Logistik, Pergudangan &amp; Transportasi</option><option>Administrasi &amp; Operasional Kantor</option><option>Keamanan &amp; Keselamatan Kerja (K3)</option><option>Perhotelan, Pariwisata &amp; F&amp;B</option></SelectField>
-                  <SelectField id="job-subcategory" label="Subkategori Pekerjaan" icon={BriefcaseBusiness}><option value="">Pilih subkategori</option><option>Web Development &amp; Frontend</option><option>Mobile App Development (Android/iOS)</option><option>Quality Assurance &amp; Software Tester</option><option>UI/UX Design &amp; Product Research</option><option>Technical Support &amp; IT Networking</option></SelectField>
-                  <div><label className={labelClass} htmlFor="job-quota">Jumlah Tenaga Kerja Dibutuhkan <span className="text-rose-500">*</span></label><div className="flex h-12 items-center rounded-xl border border-slate-200 bg-slate-50"><button type="button" aria-label="Kurangi jumlah" onClick={() => setQuota((value) => Math.max(1, value - 1))} className="flex h-full w-12 items-center justify-center text-slate-500 hover:text-[#142540]"><Minus className="h-4 w-4" /></button><span id="job-quota" className="flex-1 text-center text-[13px] font-bold">{quota} orang</span><button type="button" aria-label="Tambah jumlah" onClick={() => setQuota((value) => value + 1)} className="flex h-full w-12 items-center justify-center text-slate-500 hover:text-[#142540]"><Plus className="h-4 w-4" /></button></div></div>
-                  <SelectField id="employment-type" label="Jenis Kontrak Pekerjaan" icon={FileText} required value={employmentType} onChange={setEmploymentType}><option value="" disabled>Pilih jenis kontrak</option><option>Penuh Waktu (Full-time)</option><option>Paruh Waktu (Part-time)</option><option>Kontrak PKWT (Fixed Contract)</option><option>Magang Bersertifikat (Internship)</option><option>Harian Lepas (Freelance)</option></SelectField>
-                  <SelectField id="experience-level" label="Level Posisi" icon={UsersRound}><option value="">Pilih level posisi</option><option>Entry Level (0 - 1 Tahun)</option><option>Junior Associate</option><option>Mid-Level (1 - 3 Tahun)</option><option>Senior Specialist (3 - 5 Tahun)</option><option>Lead / Supervisor (&gt; 5 Tahun)</option></SelectField>
-                  <fieldset><legend className={labelClass}>Sistem Kerja <span className="text-rose-500">*</span></legend><div className="grid h-12 grid-cols-3 gap-2">{[{ id: "WFO", label: "WFO" }, { id: "Hybrid", label: "Hybrid" }, { id: "WFH", label: "Remote" }].map((system) => <button key={system.id} type="button" aria-pressed={workSystem === system.id} onClick={() => setWorkSystem(system.id)} className={`rounded-xl border px-2 text-[11px] font-semibold transition ${workSystem === system.id ? "border-[#142540] bg-[#142540] text-white" : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"}`}>{workSystem === system.id ? <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-[#fbbf24]" /> : null}{system.label}</button>)}</div></fieldset>
+                  <SelectField id="job-category" label="Kategori Pekerjaan" icon={BriefcaseBusiness} required value={category} onChange={setCategory}><option value="" disabled>Pilih kategori pekerjaan</option>{JOB_CATEGORIES.map((option) => <option key={option}>{option}</option>)}</SelectField>
+                  <SelectField id="job-subcategory" label="Subkategori Pekerjaan" icon={BriefcaseBusiness} value={subcategory} onChange={setSubcategory}><option value="">Pilih subkategori</option>{JOB_SUBCATEGORIES.map((option) => <option key={option}>{option}</option>)}</SelectField>
+                  <div><label className={labelClass} htmlFor="job-quota">Jumlah Tenaga Kerja Dibutuhkan <span className="text-rose-500">*</span></label><div className="flex h-12 items-center rounded-xl border border-slate-200 bg-slate-50"><button type="button" aria-label="Kurangi jumlah" onClick={() => setQuota((value) => Math.max(1, value - 1))} className="flex h-full w-12 items-center justify-center text-slate-500 hover:text-[#142540]"><Minus className="h-4 w-4" /></button><span id="job-quota" className="flex-1 text-center text-[13px] font-bold">{quota} orang</span><button type="button" aria-label="Tambah jumlah" onClick={() => setQuota((value) => Math.min(1000, value + 1))} className="flex h-full w-12 items-center justify-center text-slate-500 hover:text-[#142540]"><Plus className="h-4 w-4" /></button></div></div>
+                  <SelectField id="employment-type" label="Jenis Kontrak Pekerjaan" icon={FileText} required value={employmentType} onChange={setEmploymentType}><option value="" disabled>Pilih jenis kontrak</option>{EMPLOYMENT_TYPES.map((option) => <option key={option}>{option}</option>)}</SelectField>
+                  <SelectField id="experience-level" label="Level Posisi" icon={UsersRound} required value={level} onChange={setLevel}><option value="" disabled>Pilih level posisi</option>{JOB_LEVELS.map((option) => <option key={option}>{option}</option>)}</SelectField>
+                  <fieldset><legend className={labelClass}>Sistem Kerja <span className="text-rose-500">*</span></legend><div className="grid h-12 grid-cols-3 gap-2">{WORK_SYSTEMS.map((system) => <button key={system.id} type="button" aria-pressed={workSystem === system.id} onClick={() => setWorkSystem(system.id)} className={`rounded-xl border px-2 text-[11px] font-semibold transition ${workSystem === system.id ? "border-[#142540] bg-[#142540] text-white" : "border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300"}`}>{workSystem === system.id ? <CheckCircle2 className="mr-1 inline h-3.5 w-3.5 text-[#fbbf24]" /> : null}{system.label}</button>)}</div></fieldset>
                 </div>
 
                 <div className="border-t border-slate-100 pt-6">
                   <div className="mb-4 flex items-center gap-2"><MapPin className="h-4 w-4 text-amber-600" /><div><h3 className="text-[13px] font-bold text-[#142540]">Penempatan Lokasi Kerja</h3><p className="text-[10px] text-slate-500">Tentukan lokasi utama untuk posisi ini.</p></div></div>
                   <div className="grid gap-5 md:grid-cols-2">
-                    <SelectField id="job-province" label="Provinsi Penempatan" required value={province} onChange={setProvince}><option value="" disabled>Pilih provinsi</option><option>Jawa Tengah</option><option>DKI Jakarta</option><option>Jawa Barat</option><option>Jawa Timur</option><option>D.I. Yogyakarta</option></SelectField>
-                    <SelectField id="job-city" label="Kabupaten / Kota" required value={city} onChange={setCity}><option value="" disabled>Pilih kabupaten / kota</option><option>Kota Semarang</option><option>Kab. Semarang (Ungaran)</option><option>Kota Surakarta (Solo)</option><option>Kab. Kendal</option><option>Kab. Demak</option></SelectField>
+                    <SelectField id="job-province" label="Provinsi Penempatan" required value={province} onChange={setProvince}><option value="" disabled>Pilih provinsi</option>{JOB_PROVINCES.map((option) => <option key={option}>{option}</option>)}</SelectField>
+                    <SelectField id="job-city" label="Kabupaten / Kota" required value={city} onChange={setCity}><option value="" disabled>Pilih kabupaten / kota</option>{JOB_CITIES.map((option) => <option key={option}>{option}</option>)}</SelectField>
                     <div className="md:col-span-2"><label className={labelClass} htmlFor="job-address">Alamat Lengkap Kantor / Lokasi Kerja <span className="text-rose-500">*</span></label><textarea id="job-address" rows={3} value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Masukkan alamat kantor atau lokasi kerja" className="w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#fbbf24] focus:bg-white focus:ring-2 focus:ring-[#fbbf24]/25" /><p className="mt-1.5 text-[10px] text-slate-400">Wajib diisi untuk sistem kerja WFO.</p></div>
                   </div>
                 </div>
               </div>
               <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                 <Link href="/dashboard" className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-slate-500 hover:bg-white hover:text-[#142540]"><ArrowLeft className="h-4 w-4" /> Kembali ke manajemen lowongan</Link>
-                <div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={() => { saveJobDraft({ title: jobTitle, quota, workSystem: workSystem as "WFO" | "Hybrid" | "WFH", employmentType, province, city, address }); showFrontendNotice("Draf tersimpan pada perangkat ini."); }} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Simpan Draf</button><button type="button" onClick={() => { saveJobDraft({ title: jobTitle, quota, workSystem: workSystem as "WFO" | "Hybrid" | "WFH", employmentType, province, city, address }); setStep(2); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Lanjut ke Tahap 2 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button></div>
+                <div className="flex flex-col gap-2 sm:flex-row"><button type="button" onClick={() => { saveJobDraft({ title: jobTitle, category, subcategory, level, quota, workSystem: workSystem as "WFO" | "Hybrid" | "WFH", employmentType, province, city, address }); showFrontendNotice("Draf tersimpan pada perangkat ini."); }} className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Simpan Draf</button><button type="button" onClick={() => { saveJobDraft({ title: jobTitle, category, subcategory, level, quota, workSystem: workSystem as "WFO" | "Hybrid" | "WFH", employmentType, province, city, address }); goToStep(2); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Lanjut ke Tahap 2 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button></div>
               </div>
             </section>
             ) : step === 2 ? (
               <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
                 <div className="mb-5 flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><FileText className="h-4 w-4" /></div><div><h2 className="text-[14px] font-bold text-[#142540]">Deskripsi Posisi &amp; Gambaran Pekerjaan <span className="text-rose-500">*</span></h2><p className="text-[11px] text-slate-500">Jelaskan peran dan tujuan posisi yang ditawarkan.</p></div></div>
-                <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000} rows={7} placeholder="Tuliskan deskripsi lengkap posisi kerja..." className="w-full resize-y rounded-xl border border-slate-200 bg-[#eef3ff] px-4 py-3.5 text-[12px] leading-6 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#fbbf24] focus:bg-white focus:ring-2 focus:ring-[#fbbf24]/25" />
-                <div className="mt-2 flex flex-col justify-between gap-1 px-1 text-[10px] sm:flex-row sm:items-center"><span className="text-slate-400">Minimal 100 karakter agar kandidat memahami peran.</span><span className="text-slate-500"><strong className="text-[#142540]">{description.length}</strong> / 2000 karakter</span></div>
+                <textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={DESCRIPTION_MAX} rows={7} placeholder="Tuliskan deskripsi lengkap posisi kerja..." className="w-full resize-y rounded-xl border border-slate-200 bg-[#eef3ff] px-4 py-3.5 text-[12px] leading-6 text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#fbbf24] focus:bg-white focus:ring-2 focus:ring-[#fbbf24]/25" />
+                <div className="mt-2 flex flex-col justify-between gap-1 px-1 text-[10px] sm:flex-row sm:items-center"><span className="text-slate-400">Minimal {DESCRIPTION_MIN} karakter agar kandidat memahami peran.</span><span className="text-slate-500"><strong className="text-[#142540]">{description.length}</strong> / {DESCRIPTION_MAX} karakter</span></div>
 
                 <div className="border-t border-slate-100 pt-6">
                   <div className="mb-3 flex items-center justify-between"><div><h3 className="text-[14px] font-bold text-[#142540]">Tanggung Jawab Utama <span className="text-rose-500">*</span></h3><p className="mt-1 text-[11px] text-slate-500">Butir-butir tanggung jawab yang ringkas.</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">{responsibilities.length} butir</span></div>
@@ -164,7 +255,7 @@ export default function CreateJobPage() {
 
                 <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <button type="button" onClick={() => setStep(1)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#142540]"><ArrowLeft className="h-4 w-4" /> Kembali</button>
-                  <button type="button" onClick={() => { saveJobDraft({ title: jobTitle, description, responsibilities }); setStep(3); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Lanjut ke Tahap 3 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
+                  <button type="button" onClick={() => { saveJobDraft({ title: jobTitle, description, responsibilities }); goToStep(3); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Lanjut ke Tahap 3 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
                 </div>
               </section>
             ) : step === 3 ? (
@@ -177,28 +268,28 @@ export default function CreateJobPage() {
 
                 {salaryMode === "range" ? <div className="grid gap-4 sm:grid-cols-2"><div><label className={labelClass}>Gaji Minimum</label><input type="number" min="0" value={minimumSalary} onChange={(event) => setMinimumSalary(event.target.value)} className={fieldClass} /></div><div><label className={labelClass}>Gaji Maksimum</label><input type="number" min="0" value={maximumSalary} onChange={(event) => setMaximumSalary(event.target.value)} className={fieldClass} /></div></div> : null}
                 {salaryMode === "fixed" ? <div><label className={labelClass}>Nominal Gaji Tetap</label><input type="number" min="0" value={fixedSalary} onChange={(event) => setFixedSalary(event.target.value)} className={fieldClass} /></div> : null}
-                {salaryMode !== "negotiable" ? <div><label className={labelClass}>Periode Pembayaran</label><select value={salaryPeriod} onChange={(event) => setSalaryPeriod(event.target.value)} className={fieldClass}><option>Per Bulan</option><option>Per Minggu</option><option>Per Proyek / Kontrak</option></select></div> : null}
+                {salaryMode !== "negotiable" ? <div><label className={labelClass}>Periode Pembayaran</label><select value={salaryPeriod} onChange={(event) => setSalaryPeriod(event.target.value)} className={fieldClass}>{SALARY_PERIODS.map((option) => <option key={option}>{option}</option>)}</select></div> : null}
 
                 <div className="border-t border-slate-100 pt-6">
                   <label className={labelClass}>Keahlian Teknis &amp; Soft Skills</label>
-                  <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">{skills.map((skill) => <span key={skill} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-slate-700">{skill}</span>)}</div>
+                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">{skills.map((skill) => <span key={skill} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1.5 text-[10px] font-semibold text-slate-700">{skill}<button type="button" aria-label={`Hapus keahlian ${skill}`} onClick={() => setSkills((items) => items.filter((item) => item !== skill))} className="text-slate-400 hover:text-rose-600">×</button></span>)}<input value={skillInput} onChange={(event) => setSkillInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === ",") { event.preventDefault(); addSkill(); } }} onBlur={addSkill} maxLength={50} placeholder={skills.length ? "Tambah keahlian lain" : "Ketik keahlian lalu tekan Enter"} aria-label="Tambah keahlian" className="min-w-[160px] flex-1 bg-transparent px-1 py-1.5 text-[11px] text-slate-700 outline-none placeholder:text-slate-400" /></div>
                 </div>
 
                 <div className="border-t border-slate-100 pt-6">
                   <h3 className={labelClass}>Benefit &amp; Fasilitas Kerja</h3>
-                  <div className="grid gap-2 sm:grid-cols-2">{["BPJS Kesehatan", "BPJS Ketenagakerjaan", "Tunjangan Makan & Transportasi", "Bonus Kinerja Tahunan", "Cuti Tahunan 12 Hari", "Pelatihan & Sertifikasi", "Lembur Berbayar", "Asuransi Swasta Tambahan"].map((benefit) => <label key={benefit} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[11px] transition ${selectedBenefits.includes(benefit) ? "border-[#142540] bg-[#142540] text-white" : "border-[#e0e8f5] bg-[#eef3ff] text-slate-600 hover:border-[#b9c9e2]"}`}><input type="checkbox" checked={selectedBenefits.includes(benefit)} onChange={(event) => setSelectedBenefits((items) => event.target.checked ? [...items, benefit] : items.filter((value) => value !== benefit))} className="h-4 w-4 rounded border-slate-300 accent-[#142540]" /><span>{benefit}</span></label>)}</div>
+                  <div className="grid gap-2 sm:grid-cols-2">{JOB_BENEFITS.map((benefit) => <label key={benefit} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-[11px] transition ${selectedBenefits.includes(benefit) ? "border-[#142540] bg-[#142540] text-white" : "border-[#e0e8f5] bg-[#eef3ff] text-slate-600 hover:border-[#b9c9e2]"}`}><input type="checkbox" checked={selectedBenefits.includes(benefit)} onChange={(event) => setSelectedBenefits((items) => event.target.checked ? [...items, benefit] : items.filter((value) => value !== benefit))} className="h-4 w-4 rounded border-slate-300 accent-[#142540]" /><span>{benefit}</span></label>)}</div>
                 </div>
 
                 <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <button type="button" onClick={() => setStep(2)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#142540]"><ArrowLeft className="h-4 w-4" /> Kembali</button>
-                  <button type="button" onClick={() => { saveJobDraft({ salaryMode, minimumSalary, maximumSalary, fixedSalary, salaryPeriod, skills, benefits: selectedBenefits }); setStep(4); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Lanjut ke Tahap 4 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
+                  <button type="button" onClick={() => { saveJobDraft({ salaryMode, minimumSalary, maximumSalary, fixedSalary, salaryPeriod, skills, benefits: selectedBenefits }); goToStep(4); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Lanjut ke Tahap 4 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
                 </div>
               </section>
             ) : (
               <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-card-float sm:p-7">
                 <div className="flex items-start gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Check className="h-4 w-4" /></div><div><h2 className="text-[14px] font-bold text-[#142540]">Publikasi &amp; Review</h2><p className="mt-1 text-[11px] text-slate-500">Tinjau alur rekrutmen dan pratinjau lowongan sebelum dikirim.</p></div></div>
 
-                <div><label className={labelClass}>Batas Waktu Penerimaan Lamaran <span className="text-rose-500">*</span></label><input type="date" value={deadline} onChange={(event) => setDeadline(event.target.value)} className={fieldClass} /></div>
+                <div><label className={labelClass}>Batas Waktu Penerimaan Lamaran <span className="text-rose-500">*</span></label><input type="date" value={deadline} min={todayInJakarta()} onChange={(event) => setDeadline(event.target.value)} className={fieldClass} /></div>
 
                 <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <p className="text-[11px] font-bold text-[#142540]">Ringkasan lowongan</p>
@@ -212,13 +303,13 @@ export default function CreateJobPage() {
 
                 <div className="flex flex-col-reverse gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <button type="button" onClick={() => setStep(3)} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#142540]"><ArrowLeft className="h-4 w-4" /> Kembali</button>
-                  <button type="button" onClick={() => { if (!integrityAccepted) { showFrontendNotice("Centang pernyataan integritas sebelum melanjutkan."); return; } saveJobDraft({ title: jobTitle, quota, workSystem: workSystem as "WFO" | "Hybrid" | "WFH", employmentType, province, city, address, description, responsibilities, salaryMode, minimumSalary, maximumSalary, fixedSalary, salaryPeriod, skills, benefits: selectedBenefits }); showFrontendNotice("Draf 4 tahap tersimpan pada perangkat ini."); }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858]">Ajukan Verifikasi <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
+                  <button type="button" onClick={submitJob} disabled={submitting} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142540] px-4 py-2.5 text-[11px] font-bold text-white transition hover:bg-[#203858] disabled:cursor-not-allowed disabled:opacity-60">{submitting ? "Menyimpan..." : "Publikasikan Lowongan"} <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
                 </div>
               </section>
             )}
 
             <aside className="space-y-4">
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card-float"><div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-[#142540]"><BriefcaseBusiness className="h-4 w-4" /></div><h2 className="text-[12px] font-bold text-[#142540]">Pratinjau Lowongan</h2></div><div className="mt-4 rounded-xl border border-slate-200 p-4"><p className="text-[13px] font-bold text-slate-800">{jobTitle || "Nama Posisi Pekerjaan"}</p><p className="mt-1 text-[10px] text-slate-500">PT Nusantara Digital Teknologi</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-semibold text-slate-600">{workSystem === "WFH" ? "Remote" : workSystem}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-semibold text-slate-600">{quota} orang</span></div><div className="mt-4 flex items-center gap-1.5 text-[10px] text-slate-500"><MapPin className="h-3.5 w-3.5" /> Lokasi kerja akan ditampilkan di sini</div></div><p className="mt-3 text-[10px] leading-relaxed text-slate-400">Pratinjau ini membantu Anda melihat ringkasan informasi posisi.</p></section>
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-card-float"><div className="flex items-center gap-2"><div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-[#142540]"><BriefcaseBusiness className="h-4 w-4" /></div><h2 className="text-[12px] font-bold text-[#142540]">Pratinjau Lowongan</h2></div><div className="mt-4 rounded-xl border border-slate-200 p-4"><p className="text-[13px] font-bold text-slate-800">{jobTitle || "Nama Posisi Pekerjaan"}</p><p className="mt-1 text-[10px] text-slate-500">{category || "Kategori pekerjaan"}</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-semibold text-slate-600">{workSystem === "WFH" ? "Remote" : workSystem}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[9px] font-semibold text-slate-600">{quota} orang</span></div><div className="mt-4 flex items-center gap-1.5 text-[10px] text-slate-500"><MapPin className="h-3.5 w-3.5" /> {[city, province].filter(Boolean).join(", ") || "Lokasi kerja akan ditampilkan di sini"}</div></div><p className="mt-3 text-[10px] leading-relaxed text-slate-400">Pratinjau ini membantu Anda melihat ringkasan informasi posisi.</p></section>
               <section className="rounded-2xl border border-amber-100 bg-amber-50/70 p-5"><div className="flex items-start gap-3"><div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700"><CircleHelp className="h-4 w-4" /></div><div><h2 className="text-[12px] font-bold text-amber-950">Tips membuat lowongan</h2><p className="mt-1 text-[10px] leading-relaxed text-amber-900/70">Gunakan nama posisi dan lokasi yang spesifik agar pencari kerja lebih mudah menemukan lowongan Anda.</p><Link href="/dashboard#bantuan" className="mt-3 inline-flex items-center gap-1 text-[10px] font-bold text-amber-900">Lihat panduan <ArrowRight className="h-3 w-3" /></Link></div></div></section>
             </aside>
           </div>

@@ -6,10 +6,24 @@ import {
   Bookmark,
   BriefcaseBusiness,
   Building2,
+  CalendarClock,
   Layers,
   MapPin,
+  Wallet,
 } from "lucide-react";
 import { getCompanyInitials, type Job } from "@/lib/jobs";
+
+const deadlineFormatter = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function formatDeadline(isoDate: string) {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? isoDate : deadlineFormatter.format(date);
+}
 
 interface JobCardProps {
   job: Job;
@@ -53,7 +67,7 @@ export default function JobCard({
               </p>
               <span
                 className={`inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                  job.employment === "Full Time"
+                  job.employment === "Penuh Waktu"
                     ? "bg-[#e9eef6] text-[#132238]"
                     : "bg-amber-100/90 text-amber-900 ring-1 ring-inset ring-amber-300/70"
                 }`}
@@ -85,7 +99,7 @@ export default function JobCard({
               <div className="flex items-center gap-1.5">
                 <dt className="sr-only">Lokasi</dt>
                 <MapPin className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
-                <dd>{job.location}</dd>
+                <dd>{job.location} · {job.workSystem}</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <dt className="sr-only">Pengalaman</dt>
@@ -96,6 +110,16 @@ export default function JobCard({
                 <dt className="sr-only">Kategori</dt>
                 <Layers className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
                 <dd>{job.category}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">Gaji</dt>
+                <Wallet className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
+                <dd>{job.salary}</dd>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <dt className="sr-only">Batas lamaran</dt>
+                <CalendarClock className="h-3.5 w-3.5 shrink-0 text-[#243B53]/65" aria-hidden="true" />
+                <dd>Tutup {formatDeadline(job.deadline)}</dd>
               </div>
             </dl>
           </div>

@@ -11,8 +11,12 @@ import {
   Clock,
   AlertCircle,
   ExternalLink,
+  MapPin,
   Plus,
 } from "lucide-react";
+import type { Job } from "@/lib/jobs";
+
+type CompanyJob = Job & { status: string; isOpen: boolean };
 
 interface CompanyProfile {
   id: string;
@@ -55,6 +59,8 @@ interface UserData {
 export default function PerusahaanDashboardPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [jobs, setJobs] = useState<CompanyJob[] | null>(null);
+  const [jobsError, setJobsError] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -65,6 +71,11 @@ export default function PerusahaanDashboardPage() {
         }
       })
       .finally(() => setLoading(false));
+
+    fetch("/api/perusahaan/lowongan")
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
+      .then((data: { jobs?: CompanyJob[] }) => setJobs(data.jobs ?? []))
+      .catch(() => setJobsError(true));
   }, []);
 
   if (loading) {
@@ -96,7 +107,7 @@ export default function PerusahaanDashboardPage() {
   const stats = [
     {
       label: "Lowongan Aktif",
-      value: "0",
+      value: jobs ? String(jobs.filter((job) => job.isOpen).length) : "–",
       icon: Briefcase,
       color: "text-blue-600 bg-blue-50",
     },
@@ -483,20 +494,55 @@ export default function PerusahaanDashboardPage() {
             Lowongan Kerja Perusahaan
           </h2>
           <Link
-            href="/dashboard/perusahaan/lowongan"
+            href="/dashboard/perusahaan/lowongan/buat"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>Buat Lowongan</span>
           </Link>
         </div>
-        <div className="text-center py-12">
-          <Briefcase className="w-16 h-16 mx-auto text-slate-200" />
-          <p className="mt-4 text-slate-500">Belum ada lowongan yang dibuat</p>
-          <p className="mt-1 text-xs text-slate-400">
-            Buat lowongan kerja pertama Anda untuk mulai merekrut
+        {jobsError ? (
+          <p className="py-12 text-center text-sm text-slate-500" role="alert">
+            Daftar lowongan belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.
           </p>
-        </div>
+        ) : jobs === null ? (
+          <div className="space-y-3" aria-busy="true" aria-label="Memuat lowongan">
+            {[0, 1].map((item) => (
+              <div key={item} className="h-16 animate-pulse rounded-lg bg-slate-50" />
+            ))}
+          </div>
+        ) : jobs.length === 0 ? (
+          <div className="text-center py-12">
+            <Briefcase className="w-16 h-16 mx-auto text-slate-200" />
+            <p className="mt-4 text-slate-500">Belum ada lowongan yang dibuat</p>
+            <p className="mt-1 text-xs text-slate-400">
+              Buat lowongan kerja pertama Anda untuk mulai merekrut
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {jobs.map((job) => (
+              <li key={job.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-[#142540]">{job.title}</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+                    <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">
+                      {job.location} · {job.employment} · Tutup {job.deadline}
+                    </span>
+                  </p>
+                </div>
+                <span
+                  className={`inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-semibold ${
+                    job.isOpen ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {job.isOpen ? "Tayang" : job.status === "PUBLISHED" ? "Lewat batas" : "Ditutup"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">

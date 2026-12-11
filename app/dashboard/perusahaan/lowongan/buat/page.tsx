@@ -57,7 +57,7 @@ import {
 } from "@/lib/job-options";
 
 type Step = 1 | 2 | 3 | 4;
-type CompanyInfo = { companyName: string; picName: string; picEmail: string | null; picPhone: string | null };
+type CompanyInfo = { companyName: string; picName: string; picEmail: string | null; picPhone: string | null; isComplete: boolean };
 
 const STEPS = ["Informasi Pekerjaan", "Deskripsi & Tanggung Jawab", "Kualifikasi & Benefit", "Publikasi & Review"];
 const STEP_SUBTITLES: Record<Step, string> = {
@@ -347,6 +347,8 @@ export default function CreateJobPage() {
   const [submitting, setSubmitting] = useState(false);
   const [published, setPublished] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileComplete, setProfileComplete] = useState(false);
 
   const savedDraft = useSyncExternalStore(subscribeDraft, readDraftSnapshot, () => null);
   const showDraftBanner = !!savedDraft && savedDraft !== EMPTY_FORM_JSON && JSON.stringify(form) === EMPTY_FORM_JSON;
@@ -361,10 +363,13 @@ export default function CreateJobPage() {
             picName: data.picName ?? "",
             picEmail: data.picEmail ?? null,
             picPhone: data.picPhone ?? null,
+            isComplete: data.isComplete === true,
           });
         }
+        setProfileComplete(data?.isComplete === true);
       })
-      .catch(() => {});
+      .catch(() => setProfileComplete(false))
+      .finally(() => setProfileLoading(false));
   }, []);
 
   const update = <K extends keyof JobPostingInput>(key: K, value: JobPostingInput[K]) => {
@@ -508,6 +513,21 @@ export default function CreateJobPage() {
       {note ? <p className="text-center text-[10px] text-slate-400 sm:text-right">{note}</p> : null}
     </>
   );
+
+  if (profileLoading) {
+    return <div className="flex min-h-[60vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-[#142540] border-t-transparent" aria-label="Memeriksa profil perusahaan" /></div>;
+  }
+
+  if (!profileComplete) {
+    return (
+      <section className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center shadow-card-float">
+        <BriefcaseBusiness className="h-10 w-10 text-amber-700" />
+        <h1 className="mt-4 text-xl font-extrabold text-[#142540]">Lengkapi profil perusahaan terlebih dahulu</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-600">Nama perusahaan, bidang usaha, lokasi, alamat, dan deskripsi perusahaan harus lengkap sebelum membuat lowongan.</p>
+        <Link href="/dashboard/perusahaan/profil" className={`${primaryButtonClass} mt-6`}>Lengkapi profil perusahaan <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></Link>
+      </section>
+    );
+  }
 
   if (published) {
     return (

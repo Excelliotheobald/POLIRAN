@@ -117,10 +117,13 @@ export async function POST(request: Request) {
         role: "COMPANY",
         companyProfile: {
           create: {
-            companyName: company ?? picName,
-            address,
-            city,
-            npwp,
+            displayName: company ?? picName,
+            officialName: company ?? picName,
+            sector: "Belum ditentukan",
+            city: city ?? "Belum ditentukan",
+            province: "Belum ditentukan",
+            fullAddress: address ?? "Belum ditentukan",
+            companyDescription: "Profil perusahaan belum dilengkapi. Lengkapi profil sebelum mempublikasikan lowongan.",
           },
         },
       },

@@ -1,6 +1,10 @@
-CREATE TYPE "JobStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'CLOSED', 'EXPIRED');
+DO $$
+BEGIN
+    CREATE TYPE "JobStatus" AS ENUM ('DRAFT', 'PUBLISHED', 'CLOSED', 'EXPIRED');
+EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
 
-CREATE TABLE "company_profiles" (
+CREATE TABLE IF NOT EXISTS "company_profiles" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "displayName" TEXT NOT NULL,
@@ -23,7 +27,44 @@ CREATE TABLE "company_profiles" (
     CONSTRAINT "company_profiles_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "job_vacancies" (
+-- Branch lowongan sebelumnya sudah membuat company_profiles dengan kolom
+-- yang lebih sedikit. Tambahkan struktur profil baru tanpa menghapus datanya.
+ALTER TABLE "company_profiles"
+    ADD COLUMN IF NOT EXISTS "displayName" TEXT,
+    ADD COLUMN IF NOT EXISTS "officialName" TEXT,
+    ADD COLUMN IF NOT EXISTS "legalEntity" TEXT,
+    ADD COLUMN IF NOT EXISTS "sector" TEXT,
+    ADD COLUMN IF NOT EXISTS "employeeCount" TEXT,
+    ADD COLUMN IF NOT EXISTS "foundedYear" TEXT,
+    ADD COLUMN IF NOT EXISTS "province" TEXT,
+    ADD COLUMN IF NOT EXISTS "fullAddress" TEXT,
+    ADD COLUMN IF NOT EXISTS "websiteUrl" TEXT,
+    ADD COLUMN IF NOT EXISTS "companyDescription" TEXT,
+    ADD COLUMN IF NOT EXISTS "cultureDescription" TEXT,
+    ADD COLUMN IF NOT EXISTS "cultureValues" TEXT[] DEFAULT ARRAY[]::TEXT[],
+    ADD COLUMN IF NOT EXISTS "logoImage" TEXT,
+    ADD COLUMN IF NOT EXISTS "coverImage" TEXT;
+
+UPDATE "company_profiles"
+SET
+    "displayName" = COALESCE(NULLIF("displayName", ''), NULLIF(to_jsonb("company_profiles")->>'companyName', ''), 'Perusahaan'),
+    "officialName" = COALESCE(NULLIF("officialName", ''), NULLIF(to_jsonb("company_profiles")->>'companyName', ''), 'Perusahaan'),
+    "sector" = COALESCE(NULLIF("sector", ''), 'Belum ditentukan'),
+    "city" = COALESCE(NULLIF("city", ''), 'Belum ditentukan'),
+    "province" = COALESCE(NULLIF("province", ''), 'Belum ditentukan'),
+    "fullAddress" = COALESCE(NULLIF("fullAddress", ''), NULLIF(to_jsonb("company_profiles")->>'address', ''), 'Belum ditentukan'),
+    "companyDescription" = COALESCE(NULLIF("companyDescription", ''), 'Profil perusahaan belum dilengkapi.');
+
+ALTER TABLE "company_profiles"
+    ALTER COLUMN "displayName" SET NOT NULL,
+    ALTER COLUMN "officialName" SET NOT NULL,
+    ALTER COLUMN "sector" SET NOT NULL,
+    ALTER COLUMN "city" SET NOT NULL,
+    ALTER COLUMN "province" SET NOT NULL,
+    ALTER COLUMN "fullAddress" SET NOT NULL,
+    ALTER COLUMN "companyDescription" SET NOT NULL;
+
+CREATE TABLE IF NOT EXISTS "job_vacancies" (
     "id" TEXT NOT NULL,
     "companyId" TEXT NOT NULL,
     "title" TEXT NOT NULL,
@@ -52,6 +93,7 @@ CREATE TABLE "job_vacancies" (
     "salaryPeriod" TEXT,
     "benefits" TEXT[] DEFAULT ARRAY[]::TEXT[],
     "extraBenefits" TEXT,
+    "selectionStages" JSONB NOT NULL DEFAULT '[]'::JSONB,
     "deadline" TIMESTAMP(3),
     "status" "JobStatus" NOT NULL DEFAULT 'DRAFT',
     "publishedAt" TIMESTAMP(3),
@@ -63,9 +105,21 @@ CREATE TABLE "job_vacancies" (
     CONSTRAINT "job_vacancies_pkey" PRIMARY KEY ("id")
 );
 
-CREATE UNIQUE INDEX "company_profiles_userId_key" ON "company_profiles"("userId");
-CREATE INDEX "job_vacancies_companyId_status_idx" ON "job_vacancies"("companyId", "status");
-CREATE INDEX "job_vacancies_status_deadline_idx" ON "job_vacancies"("status", "deadline");
+ALTER TABLE "job_vacancies"
+    ADD COLUMN IF NOT EXISTS "selectionStages" JSONB NOT NULL DEFAULT '[]'::JSONB;
 
-ALTER TABLE "company_profiles" ADD CONSTRAINT "company_profiles_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-ALTER TABLE "job_vacancies" ADD CONSTRAINT "job_vacancies_companyId_fkey" FOREIGN KEY ("companyId") REFERENCES "company_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+CREATE UNIQUE INDEX IF NOT EXISTS "company_profiles_userId_key" ON "company_profiles"("userId");
+CREATE INDEX IF NOT EXISTS "job_vacancies_companyId_status_idx" ON "job_vacancies"("companyId", "status");
+CREATE INDEX IF NOT EXISTS "job_vacancies_status_deadline_idx" ON "job_vacancies"("status", "deadline");
+
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'company_profiles_userId_fkey') THEN
+        ALTER TABLE "company_profiles" ADD CONSTRAINT "company_profiles_userId_fkey"
+            FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'job_vacancies_companyId_fkey') THEN
+        ALTER TABLE "job_vacancies" ADD CONSTRAINT "job_vacancies_companyId_fkey"
+            FOREIGN KEY ("companyId") REFERENCES "company_profiles"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+    END IF;
+END $$;

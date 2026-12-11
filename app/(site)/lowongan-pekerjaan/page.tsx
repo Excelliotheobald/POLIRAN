@@ -23,14 +23,14 @@ import { useJobBookmarks, useOpenJobs } from "@/lib/jobs";
 import {
   EMPLOYMENT_TYPES,
   JOB_CITIES,
-  JOB_LEVELS,
+  EXPERIENCE_LEVELS,
   shortEmploymentLabel,
 } from "@/lib/job-options";
 
 type FilterSection = "all" | "lokasi" | "jenis" | "pengalaman";
 
 const EMPLOYMENT_OPTIONS = ["Semua", ...EMPLOYMENT_TYPES.map(shortEmploymentLabel)];
-const EXPERIENCE_OPTIONS = ["Semua", ...JOB_LEVELS];
+const EXPERIENCE_OPTIONS = ["Semua", ...EXPERIENCE_LEVELS];
 const LOCATION_OPTIONS = ["Semua", ...JOB_CITIES];
 
 const POPULAR_KEYWORDS = [

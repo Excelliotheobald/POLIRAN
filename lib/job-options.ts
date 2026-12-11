@@ -73,11 +73,41 @@ export const JOB_BENEFITS = [
   "Asuransi Swasta Tambahan",
 ] as const;
 
+export const EDUCATION_LEVELS = [
+  "SMA / SMK Sederajat",
+  "Diploma / D3 atau S1 (Terbuka untuk SMK jika berpengalaman)",
+  "Sarjana (S1 / Terapan)",
+  "Magister (S2)",
+] as const;
+
+export const EXPERIENCE_LEVELS = [
+  "Fresh Graduate / Tanpa Pengalaman",
+  "1 - 2 Tahun Pengalaman (Terbuka untuk Fresh Graduate berbakat)",
+  "3 - 5 Tahun Pengalaman",
+  "Lebih dari 5 Tahun (Senior)",
+] as const;
+
+export const REQUIRED_DOCUMENTS = [
+  "CV / Resume",
+  "Portofolio Karya",
+  "Sertifikat BNSP",
+  "Cover Letter",
+] as const;
+
+export const DEFAULT_SELECTION_STAGES = [
+  { title: "Seleksi Administrasi", detail: "", days: "" },
+  { title: "Wawancara", detail: "", days: "" },
+  { title: "Penawaran Kerja", detail: "", days: "" },
+];
+
 export const DESCRIPTION_MIN = 100;
 export const DESCRIPTION_MAX = 2000;
 const MAX_SALARY = 1_000_000_000;
 
 export type SalaryModeInput = "range" | "fixed" | "negotiable";
+
+export type SelectionStageInput = { title: string; detail: string; days: string };
+export type SelectionStage = { title: string; detail: string | null; days: number | null };
 
 export type JobPostingInput = {
   title: string;
@@ -92,14 +122,22 @@ export type JobPostingInput = {
   address: string;
   description: string;
   responsibilities: string[];
+  education: string;
+  studyField: string;
+  experience: string;
+  requiredDocuments: string[];
   skills: string[];
+  requirements: string;
+  preferredQualifications: string;
   benefits: string[];
+  extraBenefits: string;
   salaryMode: SalaryModeInput;
   minimumSalary: string;
   maximumSalary: string;
   fixedSalary: string;
   salaryPeriod: string;
   deadline: string;
+  selectionStages: SelectionStageInput[];
   integrityAccepted: boolean;
 };
 
@@ -109,20 +147,28 @@ export type ValidJobPosting = {
   subcategory: string | null;
   quota: number;
   employmentType: string;
-  level: string;
+  level: string | null;
   workSystem: string;
   province: string;
   city: string;
   address: string | null;
   description: string;
   responsibilities: string[];
+  education: string;
+  studyField: string | null;
+  experience: string;
+  requiredDocuments: string[];
   skills: string[];
+  requirements: string;
+  preferredQualifications: string | null;
   benefits: string[];
+  extraBenefits: string | null;
   salaryMode: "RANGE" | "FIXED" | "NEGOTIABLE";
   salaryMin: number | null;
   salaryMax: number | null;
   salaryPeriod: string | null;
   deadline: string;
+  selectionStages: SelectionStage[];
 };
 
 export type JobValidationResult =
@@ -175,8 +221,8 @@ export function validateJobPosting(
   if (!includes(EMPLOYMENT_TYPES, input.employmentType)) {
     return fail(1, "Pilih jenis kontrak pekerjaan.");
   }
-  if (!includes(JOB_LEVELS, input.level)) {
-    return fail(1, "Pilih level posisi.");
+  if (input.level && !includes(JOB_LEVELS, input.level)) {
+    return fail(1, "Level posisi tidak valid.");
   }
   if (!WORK_SYSTEMS.some((system) => system.id === input.workSystem)) {
     return fail(1, "Pilih sistem kerja.");
@@ -213,6 +259,29 @@ export function validateJobPosting(
     return fail(2, "Setiap butir tanggung jawab maksimal 300 karakter.");
   }
 
+  if (!includes(EDUCATION_LEVELS, input.education)) {
+    return fail(3, "Pilih pendidikan minimum.");
+  }
+  const studyField = input.studyField.trim();
+  if (studyField.length > 200) return fail(3, "Jurusan / bidang studi maksimal 200 karakter.");
+  if (!includes(EXPERIENCE_LEVELS, input.experience)) {
+    return fail(3, "Pilih pengalaman kerja.");
+  }
+  const requiredDocuments = [...new Set(input.requiredDocuments)];
+  if (requiredDocuments.length === 0) {
+    return fail(3, "Pilih minimal satu dokumen yang dibutuhkan dari pelamar.");
+  }
+  if (requiredDocuments.some((document) => !includes(REQUIRED_DOCUMENTS, document))) {
+    return fail(3, "Pilihan dokumen tidak valid.");
+  }
+  const requirements = input.requirements.trim();
+  if (requirements.length < 10) return fail(3, "Isi persyaratan wajib minimal 10 karakter.");
+  if (requirements.length > 2000) return fail(3, "Persyaratan wajib maksimal 2000 karakter.");
+  const preferredQualifications = input.preferredQualifications.trim();
+  if (preferredQualifications.length > 2000) {
+    return fail(3, "Persyaratan tambahan maksimal 2000 karakter.");
+  }
+
   let salaryMin: number | null = null;
   let salaryMax: number | null = null;
   if (input.salaryMode === "range") {
@@ -246,6 +315,8 @@ export function validateJobPosting(
   if (benefits.some((benefit) => !includes(JOB_BENEFITS, benefit))) {
     return fail(3, "Pilihan benefit tidak valid.");
   }
+  const extraBenefits = input.extraBenefits.trim();
+  if (extraBenefits.length > 300) return fail(3, "Fasilitas tambahan maksimal 300 karakter.");
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(input.deadline) || Number.isNaN(Date.parse(input.deadline))) {
     return fail(4, "Isi batas waktu penerimaan lamaran.");
@@ -253,6 +324,24 @@ export function validateJobPosting(
   if (input.deadline < today) {
     return fail(4, "Batas waktu lamaran tidak boleh sebelum hari ini.");
   }
+  const selectionStages: SelectionStage[] = [];
+  for (const stage of input.selectionStages) {
+    const title = stage.title.trim();
+    const detail = stage.detail.trim();
+    const daysText = stage.days.trim();
+    if (!title && !detail && !daysText) continue;
+    if (!title) return fail(4, "Setiap tahapan seleksi wajib punya nama.");
+    if (title.length > 100) return fail(4, "Nama tahapan seleksi maksimal 100 karakter.");
+    if (detail.length > 200) return fail(4, "Keterangan tahapan seleksi maksimal 200 karakter.");
+    const days = daysText ? Number(daysText) : null;
+    if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365)) {
+      return fail(4, "Perkiraan hari tahapan seleksi harus angka 0–365.");
+    }
+    selectionStages.push({ title, detail: detail || null, days });
+  }
+  if (selectionStages.length === 0) return fail(4, "Isi minimal satu tahapan seleksi.");
+  if (selectionStages.length > 10) return fail(4, "Tahapan seleksi maksimal 10.");
+
   if (!input.integrityAccepted) {
     return fail(4, "Centang pernyataan integritas sebelum mempublikasikan.");
   }
@@ -265,15 +354,22 @@ export function validateJobPosting(
       subcategory: input.subcategory || null,
       quota: input.quota,
       employmentType: input.employmentType,
-      level: input.level,
+      level: input.level || null,
       workSystem: input.workSystem,
       province: input.province,
       city: input.city,
       address: address || null,
       description,
       responsibilities,
+      education: input.education,
+      studyField: studyField || null,
+      experience: input.experience,
+      requiredDocuments,
       skills,
+      requirements,
+      preferredQualifications: preferredQualifications || null,
       benefits,
+      extraBenefits: extraBenefits || null,
       salaryMode:
         input.salaryMode === "range"
           ? "RANGE"
@@ -284,6 +380,7 @@ export function validateJobPosting(
       salaryMax,
       salaryPeriod,
       deadline: input.deadline,
+      selectionStages,
     },
   };
 }

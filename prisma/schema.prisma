@@ -28,10 +28,10 @@ enum JobStatus {
 }
 
 model User {
-  id           String @id @default(cuid())
+  id           String  @id @default(cuid())
   name         String
-  phone        String @unique
-  email        String @unique
+  phone        String  @unique
+  email        String  @unique
   nik          String? @unique
   passwordHash String
 
@@ -50,9 +50,6 @@ model User {
 
   // Relasi reset kata sandi
   passwordResetTokens PasswordResetToken[]
-
-  // Relasi profil perusahaan
-  companyProfile CompanyProfile?
 
   @@index([role])
   @@index([isActive])
@@ -115,6 +112,7 @@ model JobVacancy {
   salaryPeriod          String?
   benefits              String[]  @default([])
   extraBenefits         String?
+  selectionStages       Json      @default("[]")
   deadline              DateTime?
   status                JobStatus @default(DRAFT)
   publishedAt           DateTime?
@@ -249,80 +247,4 @@ model JobSeekerDocument {
 
   @@index([jobSeekerProfileId])
   @@map("job_seeker_documents")
-}
-
-enum JobPostingStatus {
-  DRAFT
-  PUBLISHED
-  CLOSED
-}
-
-enum SalaryMode {
-  RANGE
-  FIXED
-  NEGOTIABLE
-}
-
-model CompanyProfile {
-  id     String @id @default(cuid())
-  userId String @unique
-
-  companyName String
-  address     String?
-  city        String?
-  npwp        String?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  jobPostings JobPosting[]
-
-  @@map("company_profiles")
-}
-
-model JobPosting {
-  id               String @id @default(cuid())
-  companyProfileId String
-
-  // Informasi pokok
-  title          String
-  category       String
-  subcategory    String?
-  quota          Int
-  employmentType String
-  level          String
-  workSystem     String
-
-  // Penempatan
-  province String
-  city     String
-  address  String?
-
-  // Deskripsi
-  description      String
-  responsibilities String[] @default([])
-  skills           String[] @default([])
-  benefits         String[] @default([])
-
-  // Gaji (dalam rupiah)
-  salaryMode   SalaryMode @default(NEGOTIABLE)
-  salaryMin    Int?
-  salaryMax    Int?
-  salaryPeriod String?
-
-  // Publikasi
-  deadline    DateTime         @db.Date
-  status      JobPostingStatus @default(PUBLISHED)
-  publishedAt DateTime?
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  companyProfile CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
-
-  @@index([companyProfileId])
-  @@index([status, deadline])
-  @@map("job_postings")
 }

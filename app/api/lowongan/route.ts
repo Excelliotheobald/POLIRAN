@@ -30,6 +30,17 @@ function asStringArray(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
+function asStages(value: unknown): JobPostingInput["selectionStages"] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
+    .map((item) => ({
+      title: asString(item.title),
+      detail: asString(item.detail),
+      days: typeof item.days === "number" ? String(item.days) : asString(item.days),
+    }));
+}
+
 export async function POST(request: Request) {
   if (!verifySameOriginRequest(request)) {
     return NextResponse.json({ error: "Permintaan ditolak." }, { status: 403 });
@@ -71,14 +82,22 @@ export async function POST(request: Request) {
     address: asString(body.address),
     description: asString(body.description),
     responsibilities: asStringArray(body.responsibilities),
+    education: asString(body.education),
+    studyField: asString(body.studyField),
+    experience: asString(body.experience),
+    requiredDocuments: asStringArray(body.requiredDocuments),
     skills: asStringArray(body.skills),
+    requirements: asString(body.requirements),
+    preferredQualifications: asString(body.preferredQualifications),
     benefits: asStringArray(body.benefits),
+    extraBenefits: asString(body.extraBenefits),
     salaryMode: asString(body.salaryMode) as JobPostingInput["salaryMode"],
     minimumSalary: asString(body.minimumSalary),
     maximumSalary: asString(body.maximumSalary),
     fixedSalary: asString(body.fixedSalary),
     salaryPeriod: asString(body.salaryPeriod),
     deadline: asString(body.deadline),
+    selectionStages: asStages(body.selectionStages),
     integrityAccepted: body.integrityAccepted === true,
   };
 
@@ -88,23 +107,51 @@ export async function POST(request: Request) {
   }
 
   try {
-    // Accounts registered before company profiles existed have none yet; the
-    // account name is the best available fallback until a company profile page exists.
-    const companyProfile = await prisma.companyProfile.upsert({
+    const companyProfile = await prisma.companyProfile.findUnique({
       where: { userId: user.id },
-      update: {},
-      create: { userId: user.id, companyName: user.name },
       select: { id: true },
     });
+    if (!companyProfile) {
+      return NextResponse.json(
+        { error: "Lengkapi profil perusahaan sebelum mempublikasikan lowongan." },
+        { status: 422 },
+      );
+    }
 
     const { deadline, ...data } = result.data;
-    const posting = await prisma.jobPosting.create({
+    const posting = await prisma.jobVacancy.create({
       data: {
-        ...data,
+        title: data.title,
+        category: data.category,
+        subcategory: data.subcategory,
+        quota: data.quota,
+        employmentType: data.employmentType,
+        experienceLevel: data.level,
+        workSystem: data.workSystem,
+        province: data.province,
+        city: data.city,
+        address: data.address ?? "",
+        description: data.description,
+        responsibilities: data.responsibilities,
+        education: data.education,
+        studyField: data.studyField,
+        experience: data.experience,
+        documents: data.requiredDocuments,
+        skills: data.skills,
+        mandatoryRequirements: data.requirements,
+        optionalRequirements: data.preferredQualifications,
+        benefits: data.benefits,
+        extraBenefits: data.extraBenefits,
+        salaryMode: data.salaryMode,
+        minimumSalary: data.salaryMin,
+        maximumSalary: data.salaryMax,
+        fixedSalary: data.salaryMode === "FIXED" ? data.salaryMin : null,
+        salaryPeriod: data.salaryPeriod,
+        selectionStages: data.selectionStages,
         deadline: new Date(`${deadline}T00:00:00.000Z`),
         status: "PUBLISHED",
         publishedAt: new Date(),
-        companyProfileId: companyProfile.id,
+        companyId: companyProfile.id,
       },
       select: { id: true, title: true },
     });

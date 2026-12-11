@@ -14,8 +14,8 @@ export async function GET() {
   }
 
   try {
-    const rows = await prisma.jobPosting.findMany({
-      where: { companyProfile: { userId: user.id } },
+    const rows = await prisma.jobVacancy.findMany({
+      where: { company: { userId: user.id } },
       orderBy: { createdAt: "desc" },
       select: jobListSelect,
     });
@@ -23,7 +23,7 @@ export async function GET() {
     const jobs = rows.map((row) => ({
       ...toJobCard(row),
       status: row.status,
-      isOpen: row.status === "PUBLISHED" && row.deadline >= today,
+      isOpen: row.status === "PUBLISHED" && row.deadline !== null && row.deadline >= today,
     }));
     return NextResponse.json({ jobs });
   } catch (error) {

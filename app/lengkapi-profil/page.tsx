@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -64,6 +64,14 @@ const KELURAHAN_BY_KECAMATAN: Record<string, string[]> = {
 
 const FALLBACK_WILAYAH = ["Lainnya"];
 
+function subscribeToLoginStatus() {
+  return () => {};
+}
+
+function getLoginStatusSnapshot() {
+  return typeof window !== "undefined" && Boolean(sessionStorage.getItem("poliranLoggedInUser"));
+}
+
 interface InterestCategory {
   id: number;
   icon: LucideIcon;
@@ -95,8 +103,7 @@ const INTEREST_CATEGORIES: InterestCategory[] = [
 export default function LengkapiProfilPage() {
   const router = useRouter();
   
-  const [isChecking, setIsChecking] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const isLoggedIn = useSyncExternalStore(subscribeToLoginStatus, getLoginStatusSnapshot, () => false);
 
   // Wizard state
   const [step, setStep] = useState(1);
@@ -118,21 +125,12 @@ export default function LengkapiProfilPage() {
   // Step 3: Minat & bakat
   const [interests, setInterests] = useState<number[]>([]);
 
-  // Cek status login saat mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const userStr = sessionStorage.getItem("poliranLoggedInUser");
-      setIsLoggedIn(!!userStr);
-    }
-    setIsChecking(false);
-  }, []);
-
   // Jika sudah login, langsung arahkan ke homepage
   useEffect(() => {
-    if (!isChecking && isLoggedIn) {
+    if (isLoggedIn) {
       router.push("/");
     }
-  }, [isChecking, isLoggedIn, router]);
+  }, [isLoggedIn, router]);
 
     const nikComplete = nik.every((segment) => segment.length === 4);
 
@@ -142,40 +140,45 @@ export default function LengkapiProfilPage() {
 
   // Cek validasi NIK saat NIK lengkap (16 digit)
   useEffect(() => {
-    if (nikComplete) {
-      // Debounce: cek setelah 500ms user berhenti mengetik
-      const timeoutId = setTimeout(async () => {
-        try {
-          const res = await fetch("/api/profile/check-nik", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ nik: nik.join("") }),
-          });
-          const data = await res.json();
+    const controller = new AbortController();
+    const timeoutId = setTimeout(async () => {
+      if (!nikComplete) {
+        setNikValidation("idle");
+        setNikValidationError(null);
+        return;
+      }
 
-          if (data.valid) {
-            setNikValidation(data.alreadyRegistered ? "registered" : "valid");
-            setNikValidationError(null);
-          } else {
-            setNikValidation("invalid");
-            setNikValidationError(data.error || "NIK tidak valid");
-          }
-        } catch (err) {
-          console.error("NIK validation fetch error:", err);
+      try {
+        const res = await fetch("/api/profile/check-nik", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ nik: nik.join("") }),
+          signal: controller.signal,
+        });
+        const data = await res.json();
+
+        if (data.valid) {
+          setNikValidation(data.alreadyRegistered ? "registered" : "valid");
+          setNikValidationError(null);
+        } else {
           setNikValidation("invalid");
-          setNikValidationError("Gagal melakukan validasi");
+          setNikValidationError(data.error || "NIK tidak valid");
         }
-      }, 500);
+      } catch (err) {
+        if (controller.signal.aborted) return;
+        console.error("NIK validation fetch error:", err);
+        setNikValidation("invalid");
+        setNikValidationError("Gagal melakukan validasi");
+      }
+    }, nikComplete ? 500 : 0);
 
-      return () => clearTimeout(timeoutId);
-    } else {
-      // Reset validation saat NIK belum lengkap
-      setNikValidation("idle");
-      setNikValidationError(null);
-    }
-  }, [nikComplete]);
+    return () => {
+      controller.abort();
+      clearTimeout(timeoutId);
+    };
+  }, [nik, nikComplete]);
 
   const step2Complete = Boolean(
     locationSelected &&
@@ -300,7 +303,7 @@ export default function LengkapiProfilPage() {
 
   return (
     <main className="min-h-screen flex items-start justify-center px-2 py-4 sm:px-4 sm:py-8 relative bg-surface">
-      {(!isChecking && !isLoggedIn) ? (
+      {!isLoggedIn ? (
         <div className="w-full max-w-5xl mx-auto py-1 sm:py-4 md:py-8">
           {/* Onboarding Context Banner / Meta Header */}
           <div className="flex items-center gap-3 mb-3 sm:mb-5">

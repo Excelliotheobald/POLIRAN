@@ -68,6 +68,7 @@ const STEP_SUBTITLES: Record<Step, string> = {
 };
 
 const DRAFT_KEY = "poliran-job-draft-v2";
+const DRAFT_ID_KEY = "poliran-job-draft-id-v2";
 const DRAFT_EVENT = "poliran-job-draft-change";
 
 const EMPTY_FORM: JobPostingInput = {
@@ -345,6 +346,7 @@ export default function CreateJobPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [published, setPublished] = useState(false);
+  const [draftId, setDraftId] = useState<string | null>(null);
 
   const savedDraft = useSyncExternalStore(subscribeDraft, readDraftSnapshot, () => null);
   const showDraftBanner = !!savedDraft && savedDraft !== EMPTY_FORM_JSON && JSON.stringify(form) === EMPTY_FORM_JSON;
@@ -407,13 +409,31 @@ export default function CreateJobPage() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const saveDraft = () => {
+  const saveDraft = async () => {
+    if (submitting) return;
+    setSubmitting(true);
     try {
+      const res = await fetch("/api/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...form, integrityAccepted: false, status: "DRAFT", draftId }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(data?.error ?? "Draf belum dapat disimpan.");
+        return;
+      }
+
+      const nextDraftId = typeof data?.job?.id === "string" ? data.job.id : draftId;
+      setDraftId(nextDraftId);
       window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, integrityAccepted: false }));
+      if (nextDraftId) window.sessionStorage.setItem(DRAFT_ID_KEY, nextDraftId);
       window.dispatchEvent(new Event(DRAFT_EVENT));
-      toast.success("Draf tersimpan di browser ini sampai tab ditutup.");
+      toast.success("Draf tersimpan.");
     } catch {
-      toast.error("Draf tidak dapat disimpan di browser ini.");
+      toast.error("Koneksi bermasalah. Draf belum tersimpan.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -421,6 +441,7 @@ export default function CreateJobPage() {
     try {
       const parsed = JSON.parse(savedDraft ?? "") as Partial<JobPostingInput>;
       setForm({ ...EMPTY_FORM, ...parsed, integrityAccepted: false });
+      setDraftId(window.sessionStorage.getItem(DRAFT_ID_KEY));
       toast.success("Draf dimuat.");
     } catch {
       toast.error("Draf tidak dapat dibaca.");
@@ -430,7 +451,9 @@ export default function CreateJobPage() {
   const clearDraft = () => {
     try {
       window.sessionStorage.removeItem(DRAFT_KEY);
+      window.sessionStorage.removeItem(DRAFT_ID_KEY);
       window.dispatchEvent(new Event(DRAFT_EVENT));
+      setDraftId(null);
     } catch {}
   };
 
@@ -447,10 +470,10 @@ export default function CreateJobPage() {
   const publish = async () => {
     setSubmitting(true);
     try {
-      const res = await fetch("/api/lowongan", {
+      const res = await fetch("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, status: "PUBLISHED", draftId }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -478,7 +501,7 @@ export default function CreateJobPage() {
       <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-card-float sm:flex-row sm:items-center sm:justify-between sm:p-5">
         {back}
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button type="button" onClick={saveDraft} className={secondaryButtonClass}>Simpan Draf</button>
+          <button type="button" onClick={saveDraft} disabled={submitting} className={secondaryButtonClass}>Simpan Draf</button>
           {next}
         </div>
       </div>
@@ -603,7 +626,7 @@ export default function CreateJobPage() {
             <div className="flex flex-col-reverse gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
               <Link href="/dashboard/perusahaan" className="inline-flex items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-[11px] font-semibold text-slate-500 hover:bg-white hover:text-[#142540]"><ArrowLeft className="h-4 w-4" /> Kembali ke dashboard</Link>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <button type="button" onClick={saveDraft} className={secondaryButtonClass}>Simpan Draf</button>
+                <button type="button" onClick={saveDraft} disabled={submitting} className={secondaryButtonClass}>Simpan Draf</button>
                 <button type="button" onClick={() => goToStep(2)} className={primaryButtonClass}>Lanjut ke Tahap 2 <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></button>
               </div>
             </div>

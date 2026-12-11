@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { verifyPassword } from "@/lib/password";
+import { getSessionCookie, hashSessionToken } from "@/lib/auth";
+import { randomBytes } from "node:crypto";
 
 export async function POST(request: Request) {
   try {
@@ -17,10 +19,11 @@ export async function POST(request: Request) {
     const user = await prisma.user.findFirst({
       where: {
         OR: [
-          { email: identifier },
+          { email: identifier.trim().toLowerCase() },
           { phone: identifier },
           { jobSeekerProfile: { nik: identifier } }
         ],
+        isActive: true,
       },
       select: {
         id: true,
@@ -49,19 +52,29 @@ export async function POST(request: Request) {
       );
     }
 
-    // Simpan user ke session storage dan redirect
-    // Gunakan Next.js redirect dengan menyematkan user ID di URL/cookie
-    // Untuk demo sederhana, kita set redirect dengan membawa user role
-    const redirectUrl = user.role === "JOB_SEEKER" 
-      ? "/" 
-      : "/dashboard";
-
-    const headers = new Headers();
-    if (rememberMe) {
-      headers.set("Set-Cookie", `poliran_remember_me=yes; Max-Age=2592000; Path=/; HttpOnly`); // 30 days
+    if (user.role !== "JOB_SEEKER") {
+      return NextResponse.json({ error: "Akun ini bukan akun pelamar" }, { status: 403 });
     }
 
-    return NextResponse.json(
+    const currentSession = getSessionCookie(request);
+    const currentSessionHash = currentSession.token
+      ? hashSessionToken(currentSession.token)
+      : currentSession.legacyHash;
+    if (currentSessionHash) {
+      await prisma.session.updateMany({
+        where: { tokenHash: currentSessionHash, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+
+    const token = randomBytes(32).toString("hex");
+    const tokenHash = hashSessionToken(token);
+    const maxAge = rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60;
+    await prisma.session.create({
+      data: { tokenHash, userId: user.id, expiresAt: new Date(Date.now() + maxAge * 1000) },
+    });
+
+    const response = NextResponse.json(
       { 
         success: true, 
         user: { 
@@ -70,11 +83,15 @@ export async function POST(request: Request) {
           email: user.email, 
           phone: user.phone, 
           role: user.role 
-        },
-        redirectUrl 
+        }
       },
-      { status: 200, headers }
+      { status: 200 }
     );
+    response.cookies.set("poliran_session", token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge, path: "/" });
+    response.cookies.set("poliran_session_hash", tokenHash, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge, path: "/" });
+    response.cookies.set("poliran_remember_me", rememberMe ? "yes" : "", { maxAge: rememberMe ? maxAge : 0, path: "/" });
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   } catch (error) {
     console.error("Login error:", error);
     return NextResponse.json(

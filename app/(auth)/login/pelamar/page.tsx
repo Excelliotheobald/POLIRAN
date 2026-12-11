@@ -61,8 +61,11 @@ export default function LoginPelamarPage() {
 
       if (data.user.profileComplete) {
         const callbackUrl =
-          new URLSearchParams(window.location.search).get("callbackUrl") || "/";
-          router.replace(callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/");
+          new URLSearchParams(window.location.search).get("callbackUrl") || "/dashboard/pelamar";
+          const safeCallbackUrl = callbackUrl.startsWith("/dashboard/pelamar") && !callbackUrl.startsWith("//")
+            ? callbackUrl
+            : "/dashboard/pelamar";
+          router.replace(safeCallbackUrl);
       } else {
         router.replace("/lengkapi-profil");
       }

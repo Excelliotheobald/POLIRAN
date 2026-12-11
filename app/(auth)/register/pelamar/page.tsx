@@ -106,8 +106,6 @@ export default function RegisterPage() {
         setIsSubmitting(false);
         return;
       }
-      sessionStorage.setItem("poliranUserId", data.user.id);
-      sessionStorage.setItem("poliranUserName", data.user.name);
       toast.success("Pendaftaran berhasil! Selanjutnya lengkapi profil pekerjaan.");
       router.push("/lengkapi-profil");
     } catch (err) {

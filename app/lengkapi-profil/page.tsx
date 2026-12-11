@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -64,14 +64,6 @@ const KELURAHAN_BY_KECAMATAN: Record<string, string[]> = {
 
 const FALLBACK_WILAYAH = ["Lainnya"];
 
-function subscribeToLoginStatus() {
-  return () => {};
-}
-
-function getLoginStatusSnapshot() {
-  return typeof window !== "undefined" && Boolean(sessionStorage.getItem("poliranLoggedInUser"));
-}
-
 interface InterestCategory {
   id: number;
   icon: LucideIcon;
@@ -103,7 +95,8 @@ const INTEREST_CATEGORIES: InterestCategory[] = [
 export default function LengkapiProfilPage() {
   const router = useRouter();
   
-  const isLoggedIn = useSyncExternalStore(subscribeToLoginStatus, getLoginStatusSnapshot, () => false);
+  const [authReady, setAuthReady] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   // Wizard state
   const [step, setStep] = useState(1);
@@ -125,12 +118,31 @@ export default function LengkapiProfilPage() {
   // Step 3: Minat & bakat
   const [interests, setInterests] = useState<number[]>([]);
 
-  // Jika sudah login, langsung arahkan ke homepage
   useEffect(() => {
-    if (isLoggedIn) {
-      router.push("/");
-    }
-  }, [isLoggedIn, router]);
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data.user?.role === "JOB_SEEKER") {
+          setIsLoggedIn(true);
+        } else if (data.user?.role === "COMPANY") {
+          router.replace("/dashboard/perusahaan");
+        } else {
+          router.replace("/login/pelamar");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) router.replace("/login/pelamar");
+      })
+      .finally(() => {
+        if (!cancelled) setAuthReady(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
     const nikComplete = nik.every((segment) => segment.length === 4);
 
@@ -260,19 +272,11 @@ export default function LengkapiProfilPage() {
       return;
     }
 
-    const userId = sessionStorage.getItem("poliranUserId");
-    if (!userId) {
-      alert("Sesi pendaftaran tidak ditemukan. Silakan login atau daftar kembali.");
-      router.push("/login");
-      return;
-    }
-
     try {
       const res = await fetch("/api/profile/lengkapi", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId,
           nik: nik.join(""),
           provinsi,
           kota,
@@ -292,9 +296,7 @@ export default function LengkapiProfilPage() {
       }
 
       alert("Selamat! Profil Anda berhasil diverifikasi oleh sistem POLIRAN. Mengalihkan ke login...");
-      sessionStorage.removeItem("poliranUserId");
-      sessionStorage.removeItem("poliranUserName");
-      router.push("/login");
+      router.replace("/login");
     } catch (error) {
       console.error("Error saving profile:", error);
       alert("Terjadi kesalahan jaringan saat menyimpan profil.");
@@ -303,7 +305,7 @@ export default function LengkapiProfilPage() {
 
   return (
     <main className="min-h-screen flex items-start justify-center px-2 py-4 sm:px-4 sm:py-8 relative bg-surface">
-      {!isLoggedIn ? (
+      {authReady && isLoggedIn ? (
         <div className="w-full max-w-5xl mx-auto py-1 sm:py-4 md:py-8">
           {/* Onboarding Context Banner / Meta Header */}
           <div className="flex items-center gap-3 mb-3 sm:mb-5">
@@ -705,7 +707,11 @@ export default function LengkapiProfilPage() {
           </section>
         </div>
       </div>
-      ) : null}
+      ) : (
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        </div>
+      )}
     </main>
   );
 }

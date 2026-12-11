@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "node:crypto";
-import { hashSessionToken } from "@/lib/auth";
+import { getSessionCookie, hashSessionToken } from "@/lib/auth";
 
 type LoginBody = {
   identifier?: string;
@@ -76,6 +76,19 @@ export async function POST(request: Request) {
         { error: body.expectedRole === "COMPANY" ? "Akun ini bukan akun perusahaan" : "Akun ini bukan akun pelamar" },
         { status: 403 },
       );
+    }
+
+    // Revoke only the session presented by this browser before issuing the new one.
+    // This prevents an account switch from leaving the previous session usable.
+    const currentSession = getSessionCookie(request);
+    const currentSessionHash = currentSession.token
+      ? hashSessionToken(currentSession.token)
+      : currentSession.legacyHash;
+    if (currentSessionHash) {
+      await prisma.session.updateMany({
+        where: { tokenHash: currentSessionHash, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
     }
 
     const token = randomBytes(32).toString("hex");

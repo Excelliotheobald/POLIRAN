@@ -343,6 +343,7 @@ export default function CreateJobPage() {
   const [form, setForm] = useState<JobPostingInput>(EMPTY_FORM);
   const [skillInput, setSkillInput] = useState("");
   const [company, setCompany] = useState<CompanyInfo | null>(null);
+  const [companyLoading, setCompanyLoading] = useState(true);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [published, setPublished] = useState(false);
@@ -352,7 +353,7 @@ export default function CreateJobPage() {
   const showDraftBanner = !!savedDraft && savedDraft !== EMPTY_FORM_JSON && JSON.stringify(form) === EMPTY_FORM_JSON;
 
   useEffect(() => {
-    fetch("/api/perusahaan/profil")
+    fetch("/api/perusahaan/profil", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data: Partial<CompanyInfo> | null) => {
         if (data?.companyName) {
@@ -365,7 +366,8 @@ export default function CreateJobPage() {
           });
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setCompanyLoading(false));
   }, []);
 
   const update = <K extends keyof JobPostingInput>(key: K, value: JobPostingInput[K]) => {
@@ -532,13 +534,38 @@ export default function CreateJobPage() {
     );
   }
 
+  if (companyLoading) {
+    return (
+      <div className="flex min-h-[420px] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (!company || !company.isComplete) {
+    return (
+      <div className="mx-auto max-w-3xl py-5">
+        <section className="flex flex-col gap-4 rounded-2xl border border-amber-200 border-l-4 border-l-amber-400 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-6">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+            <div>
+              <h1 className="text-base font-extrabold text-[#142540]">Profil perusahaan belum lengkap</h1>
+              <p className="mt-1 text-[12px] leading-5 text-slate-500">Lengkapi data wajib agar lowongan dapat dibuat dan tampil di portal Pelamar.</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            <Link href="/dashboard/perusahaan/profil" className={primaryButtonClass}>Lengkapi profil <ArrowRight className="h-4 w-4 text-[#fbbf24]" /></Link>
+            <Link href="/dashboard/perusahaan/lowongan" className={secondaryButtonClass}>Kembali</Link>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="text-slate-800">
       <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 hidden items-center gap-2 text-[11px] text-slate-400 sm:flex">
-            <Link href="/dashboard/perusahaan" className="hover:text-[#142540]">Dashboard</Link><span>/</span><span>Manajemen Lowongan</span><span>/</span><span className="font-semibold text-[#142540]">Buat Lowongan</span>
-          </div>
           <h1 className="text-[24px] font-extrabold tracking-tight text-[#142540] sm:text-[28px]">Buat Lowongan Baru</h1>
           <p className="mt-1 text-[12px] text-slate-500">{STEP_SUBTITLES[step]}</p>
         </div>

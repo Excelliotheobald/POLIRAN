@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { prisma } from "@/lib/prisma";
+import { getSessionUserFromCookieValues } from "@/lib/auth";
 
 /**
  * Resolves the logged-in user from the session cookies, using the same
@@ -7,23 +7,8 @@ import { prisma } from "@/lib/prisma";
  */
 export async function getSessionUser() {
   const cookieStore = await cookies();
-  const sessionToken = cookieStore.get("poliran_session")?.value;
-  const sessionHash = cookieStore.get("poliran_session_hash")?.value;
-  if (!sessionToken || !sessionHash) return null;
-
-  const session = await prisma.session.findFirst({
-    where: {
-      tokenHash: sessionHash,
-      expiresAt: { gt: new Date() },
-      revokedAt: null,
-    },
-    select: {
-      user: {
-        select: { id: true, name: true, role: true, isActive: true },
-      },
-    },
+  return getSessionUserFromCookieValues({
+    token: cookieStore.get("poliran_session")?.value ?? null,
+    legacyHash: cookieStore.get("poliran_session_hash")?.value ?? null,
   });
-
-  if (!session || !session.user.isActive) return null;
-  return session.user;
 }

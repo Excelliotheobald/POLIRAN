@@ -40,17 +40,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             router.replace(data.user.role === "JOB_SEEKER" ? "/dashboard/pelamar" : "/login");
           }
         } else {
-          router.push("/login");
+          router.replace("/login");
         }
       })
-      .catch(() => router.push("/login"))
+      .catch(() => router.replace("/login"))
       .finally(() => setLoading(false));
   }, [pathname, router]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
     if (res.ok) {
-      router.push("/login");
+      router.replace("/login");
       router.refresh();
     }
   };
@@ -67,7 +67,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const isPerusahaan = user?.role === "COMPANY";
   const navLinks = isPelamar ? PELAMAR_NAV : PERUSAHAAN_NAV;
   const dashboardHref = isPelamar ? "/dashboard/pelamar" : "/dashboard/perusahaan";
-  const currentLink = navLinks.find((link) => pathname === link.href);
+  const currentLink = [...navLinks]
+    .sort((a, b) => b.href.length - a.href.length)
+    .find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
   const pageTitle = currentLink?.label ?? (isPelamar ? "Dashboard Pelamar" : "Dashboard Perusahaan");
 
   return (

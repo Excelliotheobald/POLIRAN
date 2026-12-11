@@ -21,6 +21,7 @@ export interface CompletenessItem {
   label: string;
   hint: string;
   done: boolean;
+  required?: boolean;
 }
 
 export const EMPTY_COMPANY_PROFILE: CompanyProfileDraft = {
@@ -174,35 +175,41 @@ export function getProfileCompleteness(profile: CompanyProfileDraft) {
     {
       label: "Identitas",
       hint: "Nama resmi, nama tampilan, sektor, provinsi, dan kota",
+      required: true,
       done: Boolean(profile.displayName.trim() && profile.officialName.trim() && profile.sector.trim() && profile.city.trim() && profile.province.trim()),
     },
     {
       label: "Cerita",
       hint: "Deskripsi perusahaan minimal 80 karakter",
+      required: true,
       done: profile.companyDescription.trim().length >= 80,
     },
     {
       label: "Budaya",
-      hint: "Budaya kerja atau nilai perusahaan",
+      hint: "Opsional: budaya kerja atau nilai perusahaan",
+      required: false,
       done: Boolean(profile.cultureDescription.trim() || profile.cultureValues.length > 0),
     },
     {
       label: "Alamat kantor",
       hint: "Alamat lengkap kantor perusahaan",
+      required: true,
       done: Boolean(profile.fullAddress.trim()),
     },
     {
       label: "Visual",
-      hint: "Logo atau gambar cover",
+      hint: "Opsional: logo atau gambar cover",
+      required: false,
       done: Boolean(profile.logoImage || profile.coverImage),
     },
   ];
 
-  const completed = items.filter((item) => item.done).length;
+  const requiredItems = items.filter((item) => item.required !== false);
+  const completed = requiredItems.filter((item) => item.done).length;
   return {
     items,
     completed,
-    total: items.length,
-    percent: Math.round((completed / items.length) * 100),
+    total: requiredItems.length,
+    percent: Math.round((completed / requiredItems.length) * 100),
   };
 }

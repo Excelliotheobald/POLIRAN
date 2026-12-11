@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/session";
+import { isCompanyProfileComplete } from "@/lib/company-profile";
 import { listOpenJobPostings } from "@/lib/job-postings";
 import { verifySameOriginRequest } from "@/lib/password-recovery";
 import { validateJobPosting, type JobPostingInput } from "@/lib/job-options";
@@ -60,6 +61,16 @@ export async function POST(request: Request) {
     );
   }
 
+  const companyProfile = await prisma.companyProfile.findUnique({
+    where: { userId: user.id },
+  });
+  if (!companyProfile || !isCompanyProfileComplete(companyProfile)) {
+    return NextResponse.json(
+      { error: "Lengkapi profil perusahaan sebelum membuat lowongan.", code: "COMPANY_PROFILE_INCOMPLETE" },
+      { status: 422 },
+    );
+  }
+
   let body: Record<string, unknown>;
   try {
     const parsed: unknown = await request.json();
@@ -107,17 +118,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    const companyProfile = await prisma.companyProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    });
-    if (!companyProfile) {
-      return NextResponse.json(
-        { error: "Lengkapi profil perusahaan sebelum mempublikasikan lowongan." },
-        { status: 422 },
-      );
-    }
-
     const { deadline, ...data } = result.data;
     const posting = await prisma.jobVacancy.create({
       data: {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const protectedPaths = ["/dashboard"];
+const protectedPaths = ["/dashboard", "/profil", "/lengkapi-profil"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -12,8 +12,13 @@ export function proxy(request: NextRequest) {
   const isProtected = protectedPaths.some((path) => pathname.startsWith(path));
 
   if (isProtected) {
-    if (!sessionToken || !sessionHash) {
-      const loginUrl = new URL("/login", request.url);
+    if (!sessionToken && !sessionHash) {
+      const loginPath = pathname.startsWith("/dashboard/perusahaan") || pathname.startsWith("/company-profile")
+        ? "/login/perusahaan"
+        : pathname.startsWith("/dashboard/pelamar") || pathname.startsWith("/profil") || pathname.startsWith("/lengkapi-profil")
+          ? "/login/pelamar"
+          : "/login";
+      const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set("callbackUrl", pathname);
       return NextResponse.redirect(loginUrl);
     }
@@ -28,5 +33,6 @@ export const config = {
     "/login/:path*",
     "/register/:path*",
     "/lengkapi-profil",
+    "/profil/:path*",
   ],
 };

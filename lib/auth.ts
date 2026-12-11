@@ -19,8 +19,7 @@ export function getSessionCookie(request: Request) {
   return { token: readCookie(request, SESSION_COOKIE), legacyHash: readCookie(request, LEGACY_SESSION_HASH_COOKIE) };
 }
 
-export async function getSessionUser(request: Request) {
-  const { token, legacyHash } = getSessionCookie(request);
+export async function getSessionUserFromCookieValues({ token, legacyHash }: { token: string | null; legacyHash: string | null }) {
   const tokenHash = token ? hashSessionToken(token) : legacyHash;
   if (!tokenHash) return null;
 
@@ -40,4 +39,8 @@ export async function getSessionUser(request: Request) {
   if (!session) return null;
   await prisma.session.update({ where: { id: session.id }, data: { lastUsedAt: new Date() } });
   return session.user;
+}
+
+export async function getSessionUser(request: Request) {
+  return getSessionUserFromCookieValues(getSessionCookie(request));
 }

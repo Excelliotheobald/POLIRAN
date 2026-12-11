@@ -15,7 +15,7 @@ export default function DashboardRedirectPage() {
         if (data.user) {
           if (data.user.role === "JOB_SEEKER") {
             if (data.user.profileComplete) {
-              router.replace("/");
+              router.replace("/dashboard/pelamar");
             } else {
               router.replace("/lengkapi-profil");
             }
@@ -28,7 +28,7 @@ export default function DashboardRedirectPage() {
           router.replace("/login");
         }
       } catch {
-        router.push("/login");
+        router.replace("/login");
       }
     };
 

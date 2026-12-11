@@ -14,7 +14,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
   let body: { status?: "DRAFT" | "PUBLISHED" | "CLOSED" };
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 }); }
-  if (!body.status) return NextResponse.json({ error: "Status lowongan wajib diisi." }, { status: 400 });
+  if (!body.status || !["DRAFT", "PUBLISHED", "CLOSED"].includes(body.status)) {
+    return NextResponse.json({ error: "Status lowongan tidak valid." }, { status: 400 });
+  }
   const job = await prisma.jobVacancy.update({ where: { id }, data: { status: body.status, publishedAt: body.status === "PUBLISHED" ? existing.publishedAt ?? new Date() : existing.publishedAt, closedAt: body.status === "CLOSED" ? new Date() : null } });
   return NextResponse.json({ job });
 }

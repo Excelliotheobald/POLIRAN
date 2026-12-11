@@ -134,9 +134,9 @@ export async function POST(request: Request) {
   }
 
   const profile = await prisma.companyProfile.findUnique({ where: { userId: user.id } });
-  if (!profile || !isCompanyProfileComplete(profile)) {
+  if (!profile) {
     return NextResponse.json(
-      { error: "Lengkapi profil perusahaan sebelum menyimpan atau mempublikasikan lowongan.", code: "COMPANY_PROFILE_INCOMPLETE" },
+      { error: "Profil perusahaan tidak ditemukan.", code: "COMPANY_PROFILE_MISSING" },
       { status: 422 },
     );
   }
@@ -153,6 +153,13 @@ export async function POST(request: Request) {
   const status: SubmissionStatus = body.status === "DRAFT" ? "DRAFT" : "PUBLISHED";
   const input = asInput(body);
   const draftId = asText(body.draftId);
+
+  if (status === "PUBLISHED" && !isCompanyProfileComplete(profile)) {
+    return NextResponse.json(
+      { error: "Lengkapi profil perusahaan sebelum mempublikasikan lowongan.", code: "COMPANY_PROFILE_INCOMPLETE" },
+      { status: 422 },
+    );
+  }
 
   const existingDraft = draftId
     ? await prisma.jobVacancy.findFirst({ where: { id: draftId, companyId: profile.id, status: "DRAFT" }, select: { id: true } })

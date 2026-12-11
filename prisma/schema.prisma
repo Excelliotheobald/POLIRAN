@@ -20,6 +20,13 @@ enum VerificationStatus {
   REJECTED
 }
 
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+  EXPIRED
+}
+
 model User {
   id           String @id @default(cuid())
   name         String
@@ -36,6 +43,7 @@ model User {
 
   // Relasi profil pelamar
   jobSeekerProfile JobSeekerProfile?
+  companyProfile   CompanyProfile?
 
   // Relasi session
   sessions Session[]
@@ -46,6 +54,78 @@ model User {
   @@index([role])
   @@index([isActive])
   @@map("users")
+}
+
+model CompanyProfile {
+  id                 String   @id @default(cuid())
+  userId             String   @unique
+  displayName        String
+  officialName       String
+  legalEntity        String?
+  sector             String
+  employeeCount      String?
+  foundedYear        String?
+  city               String
+  province           String
+  fullAddress        String
+  websiteUrl         String?
+  companyDescription String
+  cultureDescription String?
+  cultureValues      String[] @default([])
+  logoImage          String?
+  coverImage         String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobVacancies JobVacancy[]
+
+  @@map("company_profiles")
+}
+
+model JobVacancy {
+  id                    String    @id @default(cuid())
+  companyId             String
+  title                 String
+  category              String
+  subcategory           String?
+  quota                 Int
+  employmentType        String
+  experienceLevel       String?
+  workSystem            String
+  province              String
+  city                  String
+  address               String
+  description           String
+  responsibilities      String[]  @default([])
+  education             String?
+  studyField            String?
+  experience            String?
+  documents             String[]  @default([])
+  skills                String[]  @default([])
+  mandatoryRequirements String?
+  optionalRequirements  String?
+  salaryMode            String
+  minimumSalary         Int?
+  maximumSalary         Int?
+  fixedSalary           Int?
+  salaryPeriod          String?
+  benefits              String[]  @default([])
+  extraBenefits         String?
+  deadline              DateTime?
+  status                JobStatus @default(DRAFT)
+  publishedAt           DateTime?
+  closedAt              DateTime?
+  viewsCount            Int       @default(0)
+  applicantsCount       Int       @default(0)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  company CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@index([companyId, status])
+  @@index([status, deadline])
+  @@map("job_vacancies")
 }
 
 model Session {

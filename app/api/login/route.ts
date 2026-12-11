@@ -2,11 +2,13 @@ import { NextResponse } from "next/server";
 import { verifyPassword } from "@/lib/password";
 import { prisma } from "@/lib/prisma";
 import { randomBytes } from "node:crypto";
+import { hashSessionToken } from "@/lib/auth";
 
 type LoginBody = {
   identifier?: string;
   password?: string;
   rememberMe?: boolean;
+  expectedRole?: "JOB_SEEKER" | "COMPANY";
 };
 
 export async function POST(request: Request) {
@@ -69,8 +71,15 @@ export async function POST(request: Request) {
       );
     }
 
+    if (body.expectedRole && user.role !== body.expectedRole) {
+      return NextResponse.json(
+        { error: body.expectedRole === "COMPANY" ? "Akun ini bukan akun perusahaan" : "Akun ini bukan akun pelamar" },
+        { status: 403 },
+      );
+    }
+
     const token = randomBytes(32).toString("hex");
-    const tokenHash = randomBytes(32).toString("hex");
+    const tokenHash = hashSessionToken(token);
     const expiresAt = new Date(Date.now() + (rememberMe ? 30 * 24 * 60 * 60 * 1000 : 24 * 60 * 60 * 1000));
 
     await prisma.session.create({
@@ -109,6 +118,8 @@ export async function POST(request: Request) {
       maxAge: rememberMe ? 30 * 24 * 60 * 60 : 24 * 60 * 60,
       path: "/",
     });
+
+    response.headers.set("Cache-Control", "no-store");
 
     return response;
   } catch (error) {

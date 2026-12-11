@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSessionCookie, hashSessionToken } from "@/lib/auth";
 
 export async function POST(request: Request) {
-  const sessionToken = request.headers.get("cookie")?.split("; ").find(c => c.startsWith("poliran_session="))?.split("=")[1];
-  const sessionHash = request.headers.get("cookie")?.split("; ").find(c => c.startsWith("poliran_session_hash="))?.split("=")[1];
+  const { token, legacyHash } = getSessionCookie(request);
+  const sessionHash = token ? hashSessionToken(token) : legacyHash;
 
-  if (sessionToken && sessionHash) {
+  if (sessionHash) {
     try {
       await prisma.session.updateMany({
         where: {
@@ -37,6 +38,8 @@ export async function POST(request: Request) {
     maxAge: 0,
     path: "/",
   });
+  response.cookies.set("poliran_remember_me", "", { maxAge: 0, path: "/" });
+  response.headers.set("Cache-Control", "no-store");
 
   return response;
 }

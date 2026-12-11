@@ -112,16 +112,16 @@ export default function ProfilPelamarPage() {
   });
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.user && data.user.role === "JOB_SEEKER") {
           setUser(data.user);
         } else {
-          router.push("/");
+          router.replace(data.user ? "/dashboard/perusahaan/profil" : "/login");
         }
       })
-      .catch(() => router.push("/"))
+      .catch(() => router.replace("/login"))
       .finally(() => setLoading(false));
   }, [router]);
 

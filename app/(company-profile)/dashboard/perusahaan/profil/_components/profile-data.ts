@@ -42,6 +42,22 @@ export const EMPTY_COMPANY_PROFILE: CompanyProfileDraft = {
   updatedAt: null,
 };
 
+export function normalizeCompanyProfile(value: Partial<CompanyProfileDraft> | null | undefined): CompanyProfileDraft {
+  return {
+    ...EMPTY_COMPANY_PROFILE,
+    ...value,
+    legalEntity: value?.legalEntity ?? "",
+    employeeCount: value?.employeeCount ?? "",
+    foundedYear: value?.foundedYear ?? "",
+    websiteUrl: value?.websiteUrl ?? "",
+    cultureDescription: value?.cultureDescription ?? "",
+    cultureValues: value?.cultureValues ?? [],
+    logoImage: value?.logoImage ?? null,
+    coverImage: value?.coverImage ?? null,
+    updatedAt: value?.updatedAt ?? null,
+  };
+}
+
 const STORAGE_PREFIX = "poliran-company-profile-";
 
 function storageKey(userId: string) {
@@ -157,8 +173,8 @@ export function getProfileCompleteness(profile: CompanyProfileDraft) {
   const items: CompletenessItem[] = [
     {
       label: "Identitas",
-      hint: "Nama tampilan, sektor, dan kota",
-      done: Boolean(profile.displayName.trim() && profile.sector.trim() && profile.city.trim()),
+      hint: "Nama resmi, nama tampilan, sektor, provinsi, dan kota",
+      done: Boolean(profile.displayName.trim() && profile.officialName.trim() && profile.sector.trim() && profile.city.trim() && profile.province.trim()),
     },
     {
       label: "Cerita",
@@ -171,9 +187,9 @@ export function getProfileCompleteness(profile: CompanyProfileDraft) {
       done: Boolean(profile.cultureDescription.trim() || profile.cultureValues.length > 0),
     },
     {
-      label: "Kontak",
-      hint: "Website atau alamat lengkap",
-      done: Boolean(profile.websiteUrl.trim() || profile.fullAddress.trim()),
+      label: "Alamat kantor",
+      hint: "Alamat lengkap kantor perusahaan",
+      done: Boolean(profile.fullAddress.trim()),
     },
     {
       label: "Visual",

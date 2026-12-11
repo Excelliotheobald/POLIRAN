@@ -38,7 +38,7 @@ export default function LoginPelamarPage() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password, rememberMe }),
+        body: JSON.stringify({ identifier, password, rememberMe, expectedRole: "JOB_SEEKER" }),
       });
 
       const data = await res.json();
@@ -62,9 +62,9 @@ export default function LoginPelamarPage() {
       if (data.user.profileComplete) {
         const callbackUrl =
           new URLSearchParams(window.location.search).get("callbackUrl") || "/";
-        router.push(callbackUrl);
+          router.replace(callbackUrl.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/");
       } else {
-        router.push("/lengkapi-profil");
+        router.replace("/lengkapi-profil");
       }
     } catch (err) {
       console.error(err);

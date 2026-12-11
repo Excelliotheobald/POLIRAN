@@ -162,7 +162,7 @@ export default function EditProfileSheet({
   accountEmail: string;
   accountPhone: string;
   onClose: () => void;
-  onSave: (profile: CompanyProfileDraft) => boolean;
+  onSave: (profile: CompanyProfileDraft) => boolean | Promise<boolean>;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -280,7 +280,7 @@ export default function EditProfileSheet({
     });
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setFormError("");
     setFieldErrors({});
@@ -317,7 +317,7 @@ export default function EditProfileSheet({
       .filter(Boolean)
       .slice(0, 6);
 
-    const saved = onSave({
+    const saved = await onSave({
       ...draft,
       displayName,
       officialName: draft.officialName.trim(),

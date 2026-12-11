@@ -3,11 +3,11 @@
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-export type Employment = "Full Time" | "Part Time";
-export type Experience = "Fresh Graduate" | "1–3 Tahun" | ">3 Tahun";
+export type Employment = string;
+export type Experience = string;
 
 export type Job = {
-  id: number;
+  id: number | string;
   title: string;
   company: string;
   location: string;
@@ -87,10 +87,10 @@ export function useJobBookmarks() {
     try {
       const parsed = JSON.parse(rawBookmarks);
       return Array.isArray(parsed)
-        ? new Set<number>(parsed.filter((id): id is number => typeof id === "number"))
-        : new Set<number>();
+        ? new Set<string | number>(parsed.filter((id): id is string | number => typeof id === "number" || typeof id === "string"))
+        : new Set<string | number>();
     } catch {
-      return new Set<number>();
+      return new Set<string | number>();
     }
   }, [rawBookmarks]);
 

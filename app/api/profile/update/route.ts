@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
 
 type UpdateProfileBody = {
   name?: string;
@@ -29,19 +30,6 @@ const PHONE_PATTERN = /^62\d{8,13}$/;
 const RT_RW_PATTERN = /^\d{1,3}$/;
 const INTEREST_PATTERN = /^(?:[1-9]|1[0-4])$/;
 
-function readCookie(request: Request, name: string) {
-  const cookieHeader = request.headers.get("cookie");
-  if (!cookieHeader) return null;
-
-  const prefix = `${name}=`;
-  const match = cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .find((part) => part.startsWith(prefix));
-
-  return match ? decodeURIComponent(match.slice(prefix.length)) : null;
-}
-
 function text(value: unknown) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -62,16 +50,6 @@ function badRequest(message: string) {
 }
 
 export async function PATCH(request: Request) {
-  const sessionToken = readCookie(request, "poliran_session");
-  const sessionHash = readCookie(request, "poliran_session_hash");
-
-  if (!sessionToken || !sessionHash) {
-    return NextResponse.json(
-      { error: "Sesi tidak ditemukan. Silakan masuk kembali." },
-      { status: 401 },
-    );
-  }
-
   let body: UpdateProfileBody;
   try {
     body = await request.json();
@@ -84,29 +62,18 @@ export async function PATCH(request: Request) {
   }
 
   try {
-    const session = await prisma.session.findFirst({
-      where: {
-        tokenHash: sessionHash,
-        expiresAt: { gt: new Date() },
-        revokedAt: null,
-      },
-      include: {
-        user: {
-          include: {
-            jobSeekerProfile: true,
-          },
-        },
-      },
-    });
-
-    if (!session || !session.user.isActive) {
+    const sessionUser = await getSessionUser(request);
+    if (!sessionUser) {
       return NextResponse.json(
         { error: "Sesi sudah berakhir. Silakan masuk kembali." },
         { status: 401 },
       );
     }
 
-    const user = session.user;
+    const user = await prisma.user.findUnique({ where: { id: sessionUser.id }, include: { jobSeekerProfile: true } });
+    if (!user || !user.isActive) {
+      return NextResponse.json({ error: "Sesi sudah berakhir. Silakan masuk kembali." }, { status: 401 });
+    }
     const profile = user.jobSeekerProfile;
 
     if (user.role !== "JOB_SEEKER") {

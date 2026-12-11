@@ -27,18 +27,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.user) {
           setUser({ name: data.user.name, role: data.user.role });
+          const isPelamarPath = pathname.startsWith("/dashboard/pelamar");
+          const isPerusahaanPath = pathname.startsWith("/dashboard/perusahaan");
+          if (isPelamarPath && data.user.role !== "JOB_SEEKER") {
+            router.replace("/dashboard/perusahaan");
+          } else if (isPerusahaanPath && data.user.role !== "COMPANY") {
+            router.replace(data.user.role === "JOB_SEEKER" ? "/dashboard/pelamar" : "/login");
+          }
         } else {
           router.push("/login");
         }
       })
       .catch(() => router.push("/login"))
       .finally(() => setLoading(false));
-  }, [router]);
+  }, [pathname, router]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });

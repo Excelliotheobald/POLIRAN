@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Briefcase,
@@ -40,6 +40,13 @@ export default function KelolaLowonganClient() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "most-applicants" | "most-views">("newest");
 
+  useEffect(() => {
+    fetch("/api/jobs?mine=1", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { jobs?: JobVacancy[] }) => setJobs(data.jobs ?? []))
+      .catch(() => setJobs([]));
+  }, []);
+
   const filteredJobs = jobs
     .filter((job) => {
       const matchesSearch =
@@ -70,9 +77,10 @@ export default function KelolaLowonganClient() {
     });
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm("Apakah Anda yakin ingin menghapus lowongan ini? Tindakan ini tidak dapat dibatalkan.")) {
-      setJobs((prev) => prev.filter((job) => job.id !== id));
+      const response = await fetch(`/api/jobs/${id}`, { method: "DELETE" });
+      if (response.ok) setJobs((prev) => prev.filter((job) => job.id !== id));
     }
   };
 

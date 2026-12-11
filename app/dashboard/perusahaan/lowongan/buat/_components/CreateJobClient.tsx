@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -122,6 +122,16 @@ export default function CreateJobPage() {
   const [customBenefit, setCustomBenefit] = useState("");
   const [deadline, setDeadline] = useState("");
   const [integrityAccepted, setIntegrityAccepted] = useState(false);
+  const [profileChecking, setProfileChecking] = useState(true);
+  const [profileComplete, setProfileComplete] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/company/profile", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { isComplete?: boolean }) => setProfileComplete(data.isComplete === true))
+      .catch(() => setProfileComplete(false))
+      .finally(() => setProfileChecking(false));
+  }, []);
 
   const showNotice = (message: string) => {
     setNotice(message);
@@ -161,19 +171,30 @@ export default function CreateJobPage() {
     );
   };
 
-  const handleSaveDraft = () => {
-    showNotice("Draf lowongan tersimpan di browser.");
+  const buildPayload = (status: "DRAFT" | "PUBLISHED") => ({
+    title: jobTitle, category, quota, workSystem, employmentType, experienceLevel, province, city, address,
+    description, responsibilities: responsibilities.split("\n").map((value) => value.trim()).filter(Boolean),
+    salaryMode, minimumSalary, maximumSalary, fixedSalary, salaryPeriod, skills, benefits: selectedBenefits,
+    deadline, status,
+  });
+
+  const handleSaveDraft = async () => {
+    const response = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload("DRAFT")) });
+    const data = await response.json();
+    if (!response.ok) { showFrontendNotice(data.error || "Draf gagal disimpan."); return; }
+    showNotice("Draf lowongan tersimpan.");
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!integrityAccepted) {
       showFrontendNotice("Centang pernyataan integritas sebelum melanjutkan.");
       return;
     }
-    showFrontendNotice("Lowongan berhasil diajukan untuk verifikasi.");
-    setTimeout(() => {
-      router.push("/dashboard/perusahaan/lowongan");
-    }, 1500);
+    const response = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(buildPayload("PUBLISHED")) });
+    const data = await response.json();
+    if (!response.ok) { showFrontendNotice(data.error || "Lowongan gagal dipublikasikan."); return; }
+    showFrontendNotice("Lowongan berhasil dipublikasikan.");
+    setTimeout(() => router.replace("/dashboard/perusahaan/lowongan"), 800);
   };
 
   const canProceed = () => {
@@ -333,6 +354,9 @@ export default function CreateJobPage() {
       </div>
     </button>
   );
+
+  if (profileChecking) return <div className="flex min-h-[60vh] items-center justify-center"><div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" /></div>;
+  if (!profileComplete) return <div className="mx-auto flex min-h-[60vh] max-w-xl flex-col items-center justify-center rounded-2xl border border-amber-200 bg-amber-50 p-8 text-center"><h1 className="text-xl font-bold text-[#142540]">Profil perusahaan belum lengkap</h1><p className="mt-2 text-sm leading-6 text-slate-600">Lengkapi identitas, lokasi, alamat, dan deskripsi perusahaan minimal 80 karakter sebelum membuat lowongan.</p><Link href="/dashboard/perusahaan/profil" className="mt-5 inline-flex items-center rounded-lg bg-[#142540] px-4 py-2.5 text-sm font-semibold text-white">Lengkapi Profil Perusahaan</Link></div>;
 
   return (
     <div className="min-h-screen bg-slate-50">

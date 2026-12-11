@@ -19,17 +19,12 @@ import {
   X,
 } from "lucide-react";
 import JobCard from "@/components/JobCard";
-import { JOBS, useJobBookmarks } from "@/lib/jobs";
+import { useJobBookmarks, type Job } from "@/lib/jobs";
 
 type FilterSection = "all" | "lokasi" | "jenis" | "pengalaman";
 
 const EMPLOYMENT_OPTIONS = ["Semua", "Full Time", "Part Time"] as const;
 const EXPERIENCE_OPTIONS = ["Semua", "Fresh Graduate", "1–3 Tahun", ">3 Tahun"] as const;
-const LOCATION_OPTIONS = [
-  "Semua",
-  ...Array.from(new Set(JOBS.map((job) => job.location))),
-];
-
 const POPULAR_KEYWORDS = [
   "Administrasi",
   "Desain Grafis",
@@ -80,6 +75,7 @@ function MobileFilterSheet({
   onLocationChange,
   onReset,
   onClose,
+  locationOptions,
 }: {
   open: boolean;
   focusSection: FilterSection;
@@ -93,6 +89,7 @@ function MobileFilterSheet({
   onLocationChange: (value: string) => void;
   onReset: () => void;
   onClose: () => void;
+  locationOptions: string[];
 }) {
   const [locationSearch, setLocationSearch] = useState("");
   const lokasiRef = useRef<HTMLDivElement>(null);
@@ -101,11 +98,11 @@ function MobileFilterSheet({
 
   const visibleLocations = useMemo(() => {
     const keyword = locationSearch.trim().toLowerCase();
-    if (!keyword) return LOCATION_OPTIONS;
-    return LOCATION_OPTIONS.filter(
+    if (!keyword) return locationOptions;
+    return locationOptions.filter(
       (opt) => opt === "Semua" || opt.toLowerCase().includes(keyword)
     );
-  }, [locationSearch]);
+  }, [locationOptions, locationSearch]);
 
   useEffect(() => {
     if (!open) return;
@@ -294,6 +291,7 @@ function MobileFilterSheet({
 }
 
 export default function LowonganPekerjaanPage() {
+  const [jobs, setJobs] = useState<Job[]>([]);
   const [query, setQuery] = useState("");
   const [employment, setEmployment] = useState<EmploymentFilter>("Semua");
   const [experience, setExperience] = useState<ExperienceFilter>("Semua");
@@ -304,6 +302,24 @@ export default function LowonganPekerjaanPage() {
   const [savedOnly, setSavedOnly] = useState(false);
 
   const { bookmarkedIds, toggleBookmark: handleToggleBookmark } = useJobBookmarks();
+
+  useEffect(() => {
+    fetch("/api/jobs", { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: { jobs?: Array<Record<string, unknown> & { company?: { displayName?: string; officialName?: string } }> }) => {
+        const nextJobs = (data.jobs ?? []).map((job) => ({
+          id: String(job.id), title: String(job.title ?? ""), company: job.company?.displayName || job.company?.officialName || "Perusahaan",
+          location: [job.city, job.province].filter(Boolean).join(", "),
+          employment: String(job.employmentType ?? "").toLowerCase().includes("penuh") ? "Full Time" : "Part Time",
+          experience: String(job.experienceLevel ?? "").toLowerCase().includes("entry") ? "Fresh Graduate" : String(job.experienceLevel ?? "").includes("1") ? "1–3 Tahun" : ">3 Tahun",
+          category: String(job.category ?? ""), salary: "", accent: "bg-blue-600",
+        }));
+        setJobs(nextJobs);
+      })
+      .catch(() => setJobs([]))
+  }, []);
+
+  const locationOptions = useMemo(() => ["Semua", ...Array.from(new Set(jobs.map((job) => job.location).filter(Boolean)))], [jobs]);
 
   const openMobileSheet = useCallback((section: FilterSection = "all") => {
     setSheetFocus(section);
@@ -357,7 +373,7 @@ export default function LowonganPekerjaanPage() {
   const filteredJobs = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
 
-    return JOBS.filter((job) => {
+    return jobs.filter((job) => {
       const matchesQuery =
         !normalizedQuery ||
         [job.title, job.company, job.location, job.category]
@@ -384,7 +400,7 @@ export default function LowonganPekerjaanPage() {
         matchesSaved
       );
     });
-  }, [bookmarkedIds, employment, experience, location, query, savedOnly]);
+  }, [bookmarkedIds, employment, experience, location, query, savedOnly, jobs]);
 
   const clearFilters = () => {
     setQuery("");
@@ -652,7 +668,7 @@ export default function LowonganPekerjaanPage() {
                       </span>
                     </label>
                     <div className="space-y-2">
-                      {LOCATION_OPTIONS.map((option) => (
+                      {locationOptions.map((option) => (
                         <button
                           key={option}
                           type="button"
@@ -752,6 +768,7 @@ export default function LowonganPekerjaanPage() {
           onLocationChange={setLocation}
           onReset={clearSelectFilters}
           onClose={() => setSheetOpen(false)}
+          locationOptions={locationOptions}
         />
       </div>
     </main>

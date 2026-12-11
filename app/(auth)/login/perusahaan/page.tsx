@@ -38,7 +38,7 @@ export default function LoginPerusahaanPage() {
       const res = await fetch("/api/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password, rememberMe }),
+        body: JSON.stringify({ identifier, password, rememberMe, expectedRole: "COMPANY" }),
       });
 
       const data = await res.json();
@@ -61,7 +61,10 @@ export default function LoginPerusahaanPage() {
       const callbackUrl =
         new URLSearchParams(window.location.search).get("callbackUrl") ||
         "/dashboard/perusahaan";
-      router.push(callbackUrl);
+      const safeCallbackUrl = callbackUrl.startsWith("/dashboard/perusahaan") && !callbackUrl.startsWith("//")
+        ? callbackUrl
+        : "/dashboard/perusahaan";
+      router.replace(safeCallbackUrl);
     } catch (err) {
       console.error(err);
       setError("Terjadi kesalahan jaringan. Silakan coba lagi.");

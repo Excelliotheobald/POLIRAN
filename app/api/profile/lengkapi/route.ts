@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getSessionUser } from "@/lib/auth";
 
 type CompleteProfileBody = {
   userId?: string;
@@ -35,7 +36,6 @@ export async function POST(request: Request) {
   }
 
   const {
-    userId,
     nik,
     provinsi,
     kota,
@@ -56,12 +56,14 @@ export async function POST(request: Request) {
     interests,
   } = body;
 
-  if (!userId) {
+  const user = await getSessionUser(request);
+  if (!user || user.role !== "JOB_SEEKER") {
     return NextResponse.json(
-      { error: "User ID tidak ditemukan. Silakan daftar ulang." },
-      { status: 400 },
+      { error: "Sesi pelamar tidak ditemukan. Silakan masuk kembali." },
+      { status: 401 },
     );
   }
+  const userId = user.id;
 
   if (!nik || nik.length !== 16) {
     return NextResponse.json(

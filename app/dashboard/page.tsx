@@ -9,23 +9,23 @@ export default function DashboardRedirectPage() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const res = await fetch("/api/auth/me");
+        const res = await fetch("/api/auth/me", { cache: "no-store" });
         const data = await res.json();
 
         if (data.user) {
           if (data.user.role === "JOB_SEEKER") {
             if (data.user.profileComplete) {
-              router.push("/");
+              router.replace("/");
             } else {
-              router.push("/lengkapi-profil");
+              router.replace("/lengkapi-profil");
             }
           } else if (data.user.role === "COMPANY") {
-            router.push("/dashboard/perusahaan");
+            router.replace("/dashboard/perusahaan");
           } else {
-            router.push("/login");
+            router.replace("/login");
           }
         } else {
-          router.push("/login");
+          router.replace("/login");
         }
       } catch {
         router.push("/login");

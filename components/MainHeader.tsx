@@ -37,7 +37,7 @@ function MainHeader() {
   const lastFocusedElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
         if (data.user) {
@@ -52,11 +52,10 @@ function MainHeader() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [pathname]);
 
   useEffect(() => {
     if (!user?.id) {
-      setProfilePhoto(null);
       return;
     }
 

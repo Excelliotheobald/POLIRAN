@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { hashPassword } from "@/lib/password";
+import { hashSessionToken } from "@/lib/auth";
+import { randomBytes } from "node:crypto";
+import { prisma } from "@/lib/prisma";
 
 type RegisterBody = {
   fullname?: string;
@@ -83,8 +86,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const { prisma } = await import("@/lib/prisma");
-
   const existingUser = await prisma.user.findFirst({
     where: { OR: [{ phone }, { email }] },
     select: { phone: true, email: true },
@@ -92,12 +93,7 @@ export async function POST(request: Request) {
 
   if (existingUser) {
     return NextResponse.json(
-      {
-        error:
-          existingUser.email === email
-            ? "Email sudah terdaftar"
-            : "Nomor WhatsApp sudah terdaftar",
-      },
+      { error: existingUser.email === email ? "Email sudah terdaftar" : "Nomor WhatsApp sudah terdaftar" },
       { status: 409 },
     );
   }
@@ -121,13 +117,19 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json(
+    const token = randomBytes(32).toString("hex");
+    await prisma.session.create({ data: { tokenHash: hashSessionToken(token), userId: user.id, expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
+    const response = NextResponse.json(
       {
         message: "Pendaftaran berhasil",
         user,
       },
       { status: 201 },
     );
+    response.cookies.set("poliran_session", token, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 24 * 60 * 60, path: "/" });
+    response.cookies.set("poliran_session_hash", hashSessionToken(token), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", maxAge: 24 * 60 * 60, path: "/" });
+    response.headers.set("Cache-Control", "no-store");
+    return response;
   } catch (error) {
     console.error("Registration error:", error);
 

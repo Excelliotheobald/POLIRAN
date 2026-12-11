@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Briefcase, GraduationCap, User, ShieldCheck, ArrowRight, ExternalLink } from "lucide-react";
 
 interface PelamarProfile {
@@ -38,17 +39,23 @@ interface UserData {
 export default function PelamarDashboardPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
+  const router = useRouter();
 
   useEffect(() => {
-    fetch("/api/auth/me")
+    fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
-        if (data.user) {
+        if (data.user && data.user.role === "JOB_SEEKER") {
           setUser(data.user);
+        } else if (data.user) {
+          router.replace("/dashboard/perusahaan");
+        } else {
+          router.replace("/login");
         }
       })
+      .catch(() => router.replace("/login"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [router]);
 
   if (loading) {
     return (

@@ -638,13 +638,13 @@ export default function EditProfileSheet({
             <section>
               <SectionTitle
                 title="Cerita & Budaya Kerja"
-                description="Ceritakan arah perusahaan dan suasana kerja yang Anda bangun."
+                description="Opsional: ceritakan arah perusahaan dan suasana kerja yang Anda bangun."
               />
               <div className="space-y-5">
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-3">
                     <label className={labelClass} htmlFor="company-description">
-                      Tentang Perusahaan <span className="text-rose-500 ml-1">*</span>
+                      Tentang Perusahaan <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">(Opsional)</span>
                     </label>
                     <span className="text-xs tabular-nums text-slate-400">
                       {draft.companyDescription.length}/1.600
@@ -667,7 +667,7 @@ export default function EditProfileSheet({
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-3">
                     <label className={labelClass} htmlFor="company-culture">
-                      Budaya Kerja <span className="text-rose-500 ml-1">*</span>
+                      Budaya Kerja <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">(Opsional)</span>
                     </label>
                     <span className="text-xs tabular-nums text-slate-400">
                       {draft.cultureDescription.length}/800

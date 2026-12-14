@@ -11,7 +11,6 @@ import {
   EyeOff,
   ArrowRight,
   ChevronLeft,
-  AlertCircle,
 } from "lucide-react";
 import HelpPopup from "@/components/HelpPopup";
 import PoliranStrip from "@/components/PoliranStrip";
@@ -75,13 +74,13 @@ export default function LoginPerusahaanPage() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col bg-[#f8fafc] relative overflow-x-hidden">
+    <main className="min-h-screen flex flex-col bg-surface relative overflow-x-hidden">
       <PoliranStrip />
 
       {/* Back button pinned to top-left below strip */}
       <div className="w-full px-2 pt-1 pb-0">
         <Link
-          className="inline-flex items-center gap-1 min-h-11 mt-1.5 md:text-base text-xs text-[#132238] hover:text-white bg-slate-50 hover:bg-[#132238] border border-[#132238]/30 hover:border-[#132238] pr-2 pl-1 py-1.5 rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
+          className="inline-flex items-center gap-1 mt-1.5 md:text-base text-xs text-[#132238] hover:text-white bg-slate-50 hover:bg-[#132238] border border-[#132238]/30 hover:border-[#132238] pr-2 pl-1 py-1.5 rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20"
           href="/login"
         >
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />
@@ -89,33 +88,30 @@ export default function LoginPerusahaanPage() {
         </Link>
       </div>
 
-      <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10 flex items-center justify-center">
-        <div className="w-[600px] h-[600px] bg-slate-100 rounded-full blur-3xl opacity-70" />
-        <div className="w-[400px] h-[400px] bg-slate-200/40 rounded-full blur-2xl opacity-40 -translate-y-24 translate-x-32" />
-      </div>
-      <div className="flex-1 flex items-center justify-center px-4 py-4 sm:py-10 w-full">
+      <div className="flex-1 flex items-center justify-center px-4 py-4 sm:py-6 w-full">
         <div className="w-full max-w-[460px] mx-auto flex flex-col items-center">
-          <div className="w-full bg-white border border-slate-200/80 rounded-2xl shadow-[0_20px_40px_-15px_rgba(15,30,54,0.12)] p-5 sm:p-10 transition-all duration-200">
-            <div className="flex -mt-25 md:mt-0 flex-col items-center text-center mb-7">
-              <h1 className="md:text-2xl text-xl font-bold tracking-tight text-[#132238]">Masuk Sebagai Mitra</h1>
+          <div className="pointer-events-none absolute -left-12 -top-12 h-64 w-64 rounded-full bg-surface-container opacity-60 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-16 -right-12 h-72 w-72 rounded-full bg-slate-200/40 opacity-50 blur-3xl" />
+          <div className="relative w-full rounded-2xl bg-surface-container-lowest p-4 shadow-card-clean transition-all duration-200 sm:p-5">
+            <div className="mb-4 flex flex-col items-center text-center">
+              <h1 className="text-xl font-bold tracking-tight text-on-surface sm:text-2xl">Masuk Sebagai Mitra</h1>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm" role="alert">
-                  <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                  <span>{error}</span>
+                <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700" role="alert">
+                  {error}
                 </div>
               )}
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#132238] mb-1.5" htmlFor="company-email">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1" htmlFor="company-email">
                   Email Perusahaan
                 </label>
                 <div className="relative flex items-center">
-                  <Building2 className="absolute left-3.5 text-slate-600 pointer-events-none w-5 h-5" />
+                  <Building2 className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <input
-                    className="w-full pl-11 pr-4 py-3 bg-white border border-slate-500 text-[#132238] rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-[#132238] focus:ring-2 focus:ring-[#132238] text-base sm:text-sm transition-colors disabled:bg-slate-50"
+                    className="w-full pl-11 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm disabled:bg-slate-50"
                     id="company-email"
                     name="email"
                     placeholder="email@perusahaan.com"
@@ -129,13 +125,13 @@ export default function LoginPerusahaanPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#132238] mb-1.5" htmlFor="login-password">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1" htmlFor="login-password">
                   Kata Sandi
                 </label>
                 <div className="relative flex items-center">
-                  <Lock className="absolute left-3.5 text-slate-600 pointer-events-none w-5 h-5" />
+                  <Lock className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <input
-  className="w-full pl-11 pr-12 py-3 bg-white border border-slate-500 text-[#132238] rounded-lg placeholder:text-slate-500 focus:outline-none focus:border-[#132238] focus:ring-2 focus:ring-[#132238] text-base sm:text-sm transition-colors disabled:bg-slate-50"
+  className="w-full pl-11 pr-11 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm disabled:bg-slate-50"
   id="login-password"
   name="password"
   placeholder="Masukkan kata sandi"
@@ -147,7 +143,7 @@ export default function LoginPerusahaanPage() {
 />
                   <button
                     aria-label={showPassword ? "Sembunyikan kata sandi" : "Lihat kata sandi"}
-                    className="absolute right-1.5 w-11 h-11 flex items-center justify-center text-slate-500 hover:text-[#132238] rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
+                    className="absolute right-2 flex h-9 w-9 items-center justify-center rounded-lg text-on-surface-variant transition-colors hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
                     id="toggle-password-btn"
                     onClick={togglePassword}
                     type="button"
@@ -162,12 +158,12 @@ export default function LoginPerusahaanPage() {
                 <label className="flex items-center space-x-2.5 min-h-11 cursor-pointer select-none">
                   <input
                     checked={rememberMe}
-                    className="h-5 w-5 rounded text-[#132238] focus:ring-[#132238] focus:ring-offset-1 border-slate-500 cursor-pointer"
+                    className="h-5 w-5 rounded text-[#132238] focus:ring-[#132238]/30 focus:ring-offset-1 transition cursor-pointer"
                     type="checkbox"
                     onChange={(e) => setRememberMe(e.target.checked)}
                     disabled={isLoading}
                   />
-                  <span className="text-[13px] sm:text-xs text-slate-600 font-medium">Ingat Saya</span>
+                  <span className="text-[13px] sm:text-xs text-on-surface-variant font-medium">Ingat Saya</span>
                 </label>
                 <Link className="inline-flex items-center min-h-11 text-[13px] sm:text-xs font-medium text-amber-700 hover:text-amber-800 hover:underline transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]" href="/lupa-sandi">
                   Lupa Kata Sandi?
@@ -175,7 +171,7 @@ export default function LoginPerusahaanPage() {
               </div>
 
               <button
-                className={`w-full flex items-center justify-center space-x-2 bg-[#132238] hover:bg-[#000b1f] text-white py-4 px-6 rounded-lg text-sm sm:text-base font-medium shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] focus-visible:ring-offset-2 ${isLoading ? "opacity-70 cursor-not-allowed" : "cursor-pointer"}`}
+                className={`w-full flex items-center justify-center space-x-2 bg-[#132238] hover:bg-[#000b1f] text-white py-3 px-6 rounded-lg text-sm font-medium shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] focus-visible:ring-offset-2 ${isLoading ? "opacity-70 cursor-not-allowed" : "cursor-pointer"}`}
                 type="submit"
                 disabled={isLoading}
               >
@@ -196,10 +192,14 @@ export default function LoginPerusahaanPage() {
               </button>
             </form>
 
-            <div className="mt-4 pt-6 border-t border-slate-200">
-              <Link className="flex items-center justify-center min-h-11 w-full text-xs text-slate-600 hover:text-[#132238] transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]" href="/register/perusahaan">
-                Belum memiliki akun? <span className="font-bold text-[#132238] ml-1">Daftar Sekarang</span>
-              </Link>
+            <div className="mt-4 border-t border-slate-200 pt-4 text-center">
+              <p className="text-xs text-on-surface-variant">
+                Belum memiliki akun?{" "}
+                <Link className="ml-1 inline-flex items-center gap-1 rounded-sm text-xs font-bold text-[#132238] transition-colors hover:text-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]" href="/register/perusahaan">
+                  <span>Daftar Sekarang</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Link>
+              </p>
             </div>
           </div>
         </div>

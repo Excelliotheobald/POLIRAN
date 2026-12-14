@@ -130,21 +130,21 @@ export default function RegisterPage() {
         </Link>
       </div>
 
-      <div className="flex-1 flex items-center justify-center px-4 py-4 sm:py-10 w-full">
+      <div className="flex-1 flex items-center justify-center px-4 py-4 sm:py-6 w-full">
         <div className="w-full max-w-3xl">
           {/* Ambient background glow elements */}
         <div className="absolute -top-12 -left-12 w-64 h-64 bg-surface-container rounded-full blur-3xl opacity-60 pointer-events-none" />
         <div className="absolute -bottom-16 -right-12 w-72 h-72 bg-slate-200/40 rounded-full blur-3xl opacity-50 pointer-events-none" />
 
         {/* Main Registration Card */}
-        <div className="relative bg-surface-container-lowest rounded-2xl shadow-card-clean p-4 sm:p-10 transition-all duration-200">
+        <div className="relative bg-surface-container-lowest rounded-2xl shadow-card-clean p-4 sm:p-6 transition-all duration-200">
           {/* Card Brand & Title Header */}
-          <div className="flex flex-col items-center text-center mb-5 sm:mb-7">
+          <div className="flex flex-col items-center text-center mb-4">
             <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-on-surface">Buat Akun Pelamar Kerja</h1>
           </div>
 
           {/* Comprehensive Registration Form */}
-          <form onSubmit={handleSubmit} className="space-y-3.5 sm:space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-3.5">
             {/* Field 1: Nama Lengkap */}
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1" htmlFor="reg-fullname">
@@ -154,7 +154,7 @@ export default function RegisterPage() {
               <div className="relative flex items-center">
                 <User className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                 <input
-                  className="w-full pl-11 pr-4 py-3 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm"
+                  className="w-full pl-11 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm"
                   id="reg-fullname"
                   name="fullname"
                   placeholder="Contoh: Budi Santoso"
@@ -176,7 +176,7 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <span className="absolute left-3 text-xs text-on-surface bg-surface-container px-2 py-0.5 rounded">+62</span>
                   <input
-                    className="w-full pl-16 pr-4 py-3 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
+                    className="w-full pl-16 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
                     id="reg-phone"
                     inputMode="numeric"
                     name="phone"
@@ -199,7 +199,7 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <Mail className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <input
-                    className="w-full pl-11 pr-4 py-3 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
+                    className="w-full pl-11 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
                     id="reg-email"
                     name="email"
                     placeholder="nama@email.com"
@@ -225,7 +225,7 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <Lock className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <input
-                    className="w-full pl-11 pr-11 py-3 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
+                    className="w-full pl-11 pr-11 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
                     id="reg-password"
                     minLength={8}
                     name="password"
@@ -281,7 +281,7 @@ export default function RegisterPage() {
                 <div className="relative flex items-center">
                   <Lock className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <input
-                    className="w-full pl-11 pr-11 py-3 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
+                    className="w-full pl-11 pr-11 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none text-base sm:text-sm shadow-sm"
                     id="reg-password-confirm"
                     minLength={8}
                     name="password_confirm"
@@ -338,7 +338,7 @@ export default function RegisterPage() {
 
             {/* Primary CTA: Submit Button */}
             <button
-              className={`w-full flex items-center justify-center space-x-2 bg-[#132238] hover:bg-[#000b1f] text-white py-4 px-6 rounded-lg text-sm sm:text-base font-medium shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 mt-6 group ${isSubmitting ? "opacity-70 cursor-not-allowed" : ""}`}
+              className={`w-full flex items-center justify-center space-x-2 bg-[#132238] hover:bg-[#000b1f] text-white py-3 px-6 rounded-lg text-sm sm:text-base font-medium shadow-md hover:shadow-lg active:scale-[0.99] transition-all duration-200 mt-4 group ${isSubmitting ? "opacity-70 cursor-not-allowed" : ""}`}
               id="submit-register-btn"
               type="submit"
               disabled={isSubmitting}
@@ -358,7 +358,7 @@ export default function RegisterPage() {
           </form>
 
           {/* Card Footer Navigation */}
-          <div className="mt-5 pt-5 border-t border-slate-200 text-center">
+          <div className="mt-4 pt-4 border-t border-slate-200 text-center">
             <p className="text-xs text-on-surface-variant">
               Sudah memiliki akun POLIRAN?{" "}
               <a className="text-xs font-bold text-[#132238] hover:text-secondary font-bold inline-flex items-center space-x-1 ml-1 transition-colors" href="/login">

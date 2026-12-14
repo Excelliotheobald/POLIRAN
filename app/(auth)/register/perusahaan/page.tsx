@@ -179,9 +179,9 @@ export default function RegisterCompanyPage() {
       <PoliranStrip />
 
       {/* Back button pinned to top-left below strip */}
-      <div className="w-full px-1.5 pt-1 pb-0">
+      <div className="w-full px-2 pt-1 pb-0">
         <Link
-          className="inline-flex items-center gap-1 mt-0.5 md:text-base text-xs text-[#132238] hover:text-white bg-slate-50 hover:bg-[#132238] border border-[#132238]/30 hover:border-[#132238] pr-2 pl-1 py-1 rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20"
+          className="inline-flex items-center gap-1 mt-1.5 md:text-base text-xs text-[#132238] hover:text-white bg-slate-50 hover:bg-[#132238] border border-[#132238]/30 hover:border-[#132238] pr-2 pl-1 py-1.5 rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]/20"
           href="/register"
         >
           <ChevronLeft className="w-5 h-5" aria-hidden="true" />
@@ -203,6 +203,7 @@ export default function RegisterCompanyPage() {
 
             {/* Comprehensive Registration Form */}
             <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-3">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4">
               {/* Field 0: Nama Perusahaan / Usaha */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1" htmlFor="reg-company-name">
@@ -244,6 +245,7 @@ export default function RegisterCompanyPage() {
                     onChange={(e) => setFullName(e.target.value)}
                   />
                 </div>
+              </div>
               </div>
 
               {/* Row: WhatsApp & Email */}
@@ -386,7 +388,7 @@ export default function RegisterCompanyPage() {
                 <div className="relative flex items-start">
                   <MapPin className="absolute left-3.5 top-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
                   <textarea
-                    className="w-full min-h-20 max-h-32 resize-y overflow-y-auto pl-11 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm"
+                    className="w-full min-h-16 max-h-28 resize-y overflow-y-auto pl-11 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm"
                     id="reg-address"
                     name="address"
                     placeholder="Jl. Contoh No. 1, Kelurahan, Kecamatan, Kota, Provinsi"
@@ -404,6 +406,7 @@ export default function RegisterCompanyPage() {
                 </p>
               </div>
 
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-4">
               {/* Field: NPWP (opsional) */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1.5" htmlFor="reg-npwp">
@@ -434,6 +437,7 @@ export default function RegisterCompanyPage() {
                   <span className="px-3 py-1.5 text-xs font-semibold text-white rounded-lg bg-[#132238] shrink-0">Pilih File</span>
                   <input id="reg-pic-ktp" type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => setPicDocument(e.target.files?.[0] ?? null)} />
                 </label>
+              </div>
               </div>
 
               {formError && (

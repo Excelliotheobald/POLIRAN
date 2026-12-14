@@ -199,8 +199,8 @@ export function getProfileCompleteness(profile: CompanyProfileDraft) {
     },
     {
       label: "Cerita & budaya kerja",
-      hint: "Deskripsi perusahaan minimal 80 karakter dan budaya kerja terisi",
-      required: true,
+      hint: "Opsional: deskripsi perusahaan minimal 80 karakter dan budaya kerja terisi",
+      required: false,
       done: profile.companyDescription.trim().length >= 80 && Boolean(profile.cultureDescription.trim()),
     },
     {

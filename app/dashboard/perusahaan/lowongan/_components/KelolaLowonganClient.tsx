@@ -11,6 +11,9 @@ import {
   Search,
   ChevronDown,
 } from "lucide-react";
+import { toast } from "sonner";
+import CompanyProfileIncompleteBanner from "@/components/CompanyProfileIncompleteBanner";
+import { useCompanyProfileAccess } from "@/lib/company-access";
 
 interface JobVacancy {
   id: string;
@@ -39,6 +42,8 @@ export default function KelolaLowonganClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "most-applicants" | "most-views">("newest");
+  const companyAccess = useCompanyProfileAccess();
+  const canManageJobs = companyAccess.canManageJobs;
 
   useEffect(() => {
     fetch("/api/jobs?mine=1", { cache: "no-store" })
@@ -78,9 +83,18 @@ export default function KelolaLowonganClient() {
   };
 
   const handleDelete = async (id: string) => {
+    if (!canManageJobs) {
+      toast.error("Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan.");
+      return;
+    }
     if (confirm("Apakah Anda yakin ingin menghapus lowongan ini? Tindakan ini tidak dapat dibatalkan.")) {
       const response = await fetch(`/api/jobs/${id}`, { method: "DELETE" });
-      if (response.ok) setJobs((prev) => prev.filter((job) => job.id !== id));
+      if (response.ok) {
+        setJobs((prev) => prev.filter((job) => job.id !== id));
+      } else {
+        const data = await response.json().catch(() => null);
+        toast.error(data?.error || "Lowongan belum bisa dihapus.");
+      }
     }
   };
 
@@ -95,14 +109,27 @@ export default function KelolaLowonganClient() {
             Lihat, edit, dan kelola lowongan kerja perusahaan Anda
           </p>
         </div>
-        <Link
-          href="/dashboard/perusahaan/lowongan/buat"
-          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Buat Lowongan Baru</span>
-        </Link>
+        {canManageJobs ? (
+          <Link
+            href="/dashboard/perusahaan/lowongan/buat"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Buat Lowongan Baru</span>
+          </Link>
+        ) : (
+          <span
+            aria-disabled="true"
+            title="Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan"
+            className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-slate-200 px-4 py-2 text-sm font-semibold text-slate-400"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Buat Lowongan Baru</span>
+          </span>
+        )}
       </div>
+
+      <CompanyProfileIncompleteBanner />
 
       <div className="bg-white rounded-xl border border-slate-100 p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row gap-4 mb-6">
@@ -155,7 +182,7 @@ export default function KelolaLowonganClient() {
                 ? "Coba ubah filter atau kata kunci pencarian"
                 : "Buat lowongan kerja pertama Anda untuk mulai merekrut"}
             </p>
-            {!searchQuery && statusFilter === "all" && (
+            {!searchQuery && statusFilter === "all" && canManageJobs && (
               <Link
                 href="/dashboard/perusahaan/lowongan/buat"
                 className="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
@@ -236,24 +263,39 @@ export default function KelolaLowonganClient() {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <Link
-                            href={`/dashboard/perusahaan/lowongan/buat/${job.id}/edit`}
-                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#142540] transition-colors"
-                            title="Edit lowongan"
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Link>
-                          <Link
-                            href="/dashboard/perusahaan/lowongan/buat"
-                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                            title="Tambah lowongan baru"
-                          >
-                            <Plus className="h-4 w-4" />
-                          </Link>
+                          {canManageJobs ? (
+                            <>
+                              <Link
+                                href={`/dashboard/perusahaan/lowongan/buat/${job.id}/edit`}
+                                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-[#142540] transition-colors"
+                                title="Edit lowongan"
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Link>
+                              <Link
+                                href="/dashboard/perusahaan/lowongan/buat"
+                                className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-blue-600 transition-colors"
+                                title="Tambah lowongan baru"
+                              >
+                                <Plus className="h-4 w-4" />
+                              </Link>
+                            </>
+                          ) : (
+                            <>
+                              <span aria-disabled="true" title="Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan" className="cursor-not-allowed p-2 text-slate-300">
+                                <Edit className="h-4 w-4" />
+                              </span>
+                              <span aria-disabled="true" title="Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan" className="cursor-not-allowed p-2 text-slate-300">
+                                <Plus className="h-4 w-4" />
+                              </span>
+                            </>
+                          )}
                           <button
                             onClick={() => handleDelete(job.id)}
-                            className="p-2 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
-                            title="Hapus lowongan"
+                            disabled={!canManageJobs}
+                            aria-disabled={!canManageJobs}
+                            className="p-2 rounded-lg text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors disabled:cursor-not-allowed disabled:text-slate-300 disabled:hover:bg-transparent"
+                            title={canManageJobs ? "Hapus lowongan" : "Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan"}
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>

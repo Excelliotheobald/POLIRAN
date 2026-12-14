@@ -23,7 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<{ name: string; role: string } | null>(null);
+  const [user, setUser] = useState<{ name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       .then((res) => res.json())
       .then((data) => {
         if (data.user) {
-          setUser({ name: data.user.name, role: data.user.role });
+          setUser({ name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
           const isPelamarPath = pathname.startsWith("/dashboard/pelamar");
           const isPerusahaanPath = pathname.startsWith("/dashboard/perusahaan");
           if (isPelamarPath && data.user.role !== "JOB_SEEKER") {
@@ -71,19 +71,23 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     .sort((a, b) => b.href.length - a.href.length)
     .find((link) => pathname === link.href || pathname.startsWith(`${link.href}/`));
   const pageTitle = currentLink?.label ?? (isPelamar ? "Dashboard Pelamar" : "Dashboard Perusahaan");
+  const primaryAccountName = isPerusahaan ? (user?.displayName || user?.companyName || user?.name || "") : (user?.name ?? "");
+  const accountSubtitle = isPerusahaan ? (user?.picName || "Mitra perusahaan") : isPelamar ? "Pelamar" : "Pengguna";
 
   return (
     <div className="min-h-screen bg-[#f8fafc] flex flex-col">
-      <header className="sticky top-0 z-30 flex h-[68px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-7">
+      <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-7">
         <div className="flex min-w-0 items-center gap-3">
           <Link href={dashboardHref} aria-label="Kembali ke dashboard" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 lg:hidden"><ArrowLeft className="h-4 w-4" /></Link>
-          <div className="hidden items-center gap-2 text-[11px] text-slate-400 sm:flex"><span>Ruang Kerja</span><span>/</span><span className="text-slate-600">Dashboard</span><span>/</span><span className="font-semibold text-[#142540]">{pageTitle}</span></div>
+  
+
+
           <p className="truncate text-[13px] font-bold text-[#142540] sm:hidden">{pageTitle}</p>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="relative hidden md:block"><Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input aria-label="Cari" placeholder="Cari di dashboard..." className="h-9 w-56 rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-[11px] outline-none focus:border-[#fbbf24]" /></div>
           <button type="button" aria-label="Notifikasi" className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"><Bell className="h-4 w-4" /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-500" /></button>
-          <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#142540] text-white"><Building2 className="h-4 w-4" /></div><div><p className="text-[11px] font-semibold">{user?.name ?? "Pengguna"}</p><p className="text-[10px] text-slate-500">{isPelamar ? "Pelamar" : isPerusahaan ? "Mitra perusahaan" : "Pengguna"}</p></div></div>
+          <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#142540] text-white"><Building2 className="h-4 w-4" /></div><div className="min-w-0"><p className="max-w-[180px] truncate text-[11px] font-semibold">{primaryAccountName || "Pengguna"}</p><p className="max-w-[180px] truncate text-[10px] text-slate-500">{accountSubtitle}</p></div></div>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors md:hidden"

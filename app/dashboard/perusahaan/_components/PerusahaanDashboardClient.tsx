@@ -14,6 +14,8 @@ import {
   ExternalLink,
   Plus,
 } from "lucide-react";
+import CompanyProfileIncompleteBanner from "@/components/CompanyProfileIncompleteBanner";
+import { useCompanyProfileAccess } from "@/lib/company-access";
 
 interface CompanyProfile {
   id: string;
@@ -50,6 +52,9 @@ interface UserData {
   role: string;
   hasProfile: boolean;
   profileComplete: boolean;
+  displayName?: string | null;
+  companyName?: string | null;
+  picName?: string | null;
   profile: CompanyProfile | null;
 }
 
@@ -57,6 +62,7 @@ export default function PerusahaanDashboardClient() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const companyAccess = useCompanyProfileAccess();
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -115,9 +121,9 @@ export default function PerusahaanDashboardClient() {
     },
     {
       label: "Profil Perusahaan",
-      value: profile ? "Lengkap" : "Belum",
+      value: companyAccess.state === "loading" ? "Memeriksa" : companyAccess.isComplete ? "Lengkap" : "Belum",
       icon: Building2,
-      color: profile
+      color: companyAccess.isComplete
         ? "text-emerald-600 bg-emerald-50"
         : "text-amber-600 bg-amber-50",
     },
@@ -170,7 +176,7 @@ export default function PerusahaanDashboardClient() {
     {
       step: 2,
       label: "Profil & Legalitas",
-      completed: !!profile,
+      completed: companyAccess.isComplete,
       description: "Data profil dan dokumen legalitas",
     },
     {
@@ -192,7 +198,7 @@ export default function PerusahaanDashboardClient() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#142540]">
-            Selamat datang, {user.name}
+            Selamat datang, {user.displayName || user.companyName || profile?.displayName || user.name}
           </h1>
           <p className="mt-1 text-sm text-slate-500">
             Dashboard mitra perusahaan POLIRAN
@@ -205,6 +211,8 @@ export default function PerusahaanDashboardClient() {
           </span>
         </div>
       </div>
+
+      <CompanyProfileIncompleteBanner />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((stat, index) => (
@@ -355,23 +363,41 @@ export default function PerusahaanDashboardClient() {
             <h2 className="text-lg font-bold text-[#142540]">Aksi Cepat</h2>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            {quickActions.map((action, index) => (
-              <Link
-                key={index}
-                href={action.href}
-                className="flex flex-col items-center gap-3 p-4 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50 transition-all"
-              >
-                <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600">
-                  <action.icon className="w-5 h-5" />
-                </div>
-                <span className="text-sm font-semibold text-[#142540] text-center">
-                  {action.label}
+            {quickActions.map((action, index) => {
+              const isJobAction = action.href.includes("/lowongan");
+              const disabled = isJobAction && !companyAccess.canManageJobs;
+              const content = (
+                <>
+                  <div className={`p-2.5 rounded-lg ${disabled ? "bg-slate-100 text-slate-400" : "bg-blue-50 text-blue-600"}`}>
+                    <action.icon className="w-5 h-5" />
+                  </div>
+                  <span className={`text-sm font-semibold text-center ${disabled ? "text-slate-400" : "text-[#142540]"}`}>
+                    {action.label}
+                  </span>
+                  <span className="text-xs text-slate-500 text-center">
+                    {disabled ? "Lengkapi profil perusahaan dahulu" : action.description}
+                  </span>
+                </>
+              );
+              return disabled ? (
+                <span
+                  key={index}
+                  aria-disabled="true"
+                  title="Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan"
+                  className="flex cursor-not-allowed flex-col items-center gap-3 rounded-xl border border-slate-100 p-4 opacity-60"
+                >
+                  {content}
                 </span>
-                <span className="text-xs text-slate-500 text-center">
-                  {action.description}
-                </span>
-              </Link>
-            ))}
+              ) : (
+                <Link
+                  key={index}
+                  href={action.href}
+                  className="flex flex-col items-center gap-3 p-4 rounded-xl border border-slate-100 hover:border-blue-300 hover:bg-blue-50 transition-all"
+                >
+                  {content}
+                </Link>
+              );
+            })}
           </div>
         </section>
 
@@ -489,13 +515,24 @@ export default function PerusahaanDashboardClient() {
           <h2 className="text-lg font-bold text-[#142540]">
             Lowongan Kerja Perusahaan
           </h2>
-          <Link
-            href="/dashboard/perusahaan/lowongan"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Buat Lowongan</span>
-          </Link>
+          {companyAccess.canManageJobs ? (
+            <Link
+              href="/dashboard/perusahaan/lowongan"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#142540] text-white rounded-lg text-sm font-semibold hover:bg-[#203858] transition-colors"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Buat Lowongan</span>
+            </Link>
+          ) : (
+            <span
+              aria-disabled="true"
+              title="Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan"
+              className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-lg bg-slate-200 px-3 py-1.5 text-sm font-semibold text-slate-400"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Buat Lowongan</span>
+            </span>
+          )}
         </div>
         <div className="text-center py-12">
           <Briefcase className="w-16 h-16 mx-auto text-slate-200" />

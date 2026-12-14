@@ -13,6 +13,7 @@ import {
 const SECTOR_OPTIONS = [
   "Teknologi Informasi & Digital",
   "Manufaktur & Produksi",
+  "Pabrik & Industri Pengolahan",
   "Logistik & Transportasi",
   "Administrasi & Operasional",
   "Keuangan & Perbankan",
@@ -22,22 +23,41 @@ const SECTOR_OPTIONS = [
   "Konstruksi & Properti",
   "Kreatif & Media",
   "Hospitality & Kuliner",
+  "Makanan & Minuman (F&B)",
+  "Kafe, Resto & Kedai Kopi",
+  "Warung Angkringan",
+  "Burjo & Warung Makan",
+  "Toko & Retail Kecil",
+  "Otomotif & Bengkel",
+  "Jasa & Layanan Umum",
+  "Keamanan & Kebersihan",
+  "Pertanian, Perkebunan & Peternakan",
+  "Perikanan & Kelautan",
   "Energi & Sumber Daya",
+  "Pertambangan",
   "Lainnya",
 ];
 
 const LEGAL_ENTITY_OPTIONS = [
   "PT",
+  "PT Perorangan",
   "CV",
   "UD",
   "Firma",
-  "Yayasan",
   "Koperasi",
+  "Yayasan",
+  "BUMN / BUMD",
+  "Instansi Pemerintah / Lembaga",
+  "Organisasi Non-Profit",
   "Perusahaan Perseorangan",
+  "UMKM / Usaha Perorangan",
+  "Warung / Kedai Kaki Lima",
   "Lainnya",
 ];
 
 const EMPLOYEE_COUNT_OPTIONS = [
+  "1 orang (pemilik sendiri)",
+  "2–5 karyawan",
   "1–10 karyawan",
   "11–50 karyawan",
   "51–200 karyawan",
@@ -168,6 +188,12 @@ export default function EditProfileSheet({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const [draft, setDraft] = useState<CompanyProfileDraft>(initialProfile);
+  const [legalEntityCustom, setLegalEntityCustom] = useState(() =>
+    initialProfile.legalEntity && !LEGAL_ENTITY_OPTIONS.includes(initialProfile.legalEntity) ? initialProfile.legalEntity : ""
+  );
+  const [sectorCustom, setSectorCustom] = useState(() =>
+    initialProfile.sector && !SECTOR_OPTIONS.includes(initialProfile.sector) ? initialProfile.sector : ""
+  );
   const [formError, setFormError] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
@@ -321,8 +347,8 @@ export default function EditProfileSheet({
       ...draft,
       displayName,
       officialName: draft.officialName.trim(),
-      legalEntity: draft.legalEntity.trim(),
-      sector: draft.sector.trim(),
+      legalEntity: draft.legalEntity.trim() === "Lainnya" ? legalEntityCustom.trim() || "Lainnya" : draft.legalEntity.trim(),
+      sector: draft.sector.trim() === "Lainnya" ? sectorCustom.trim() || "Lainnya" : draft.sector.trim(),
       employeeCount: draft.employeeCount.trim(),
       foundedYear,
       city: draft.city.trim(),
@@ -427,8 +453,17 @@ export default function EditProfileSheet({
                     </label>
                     <select
                       id="company-legal-entity"
-                      value={draft.legalEntity}
-                      onChange={(event) => updateField("legalEntity", event.target.value)}
+                      value={draft.legalEntity === "Lainnya" || legalEntityCustom ? "Lainnya" : draft.legalEntity}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        if (value === "Lainnya") {
+                          setLegalEntityCustom(draft.legalEntity === "Lainnya" ? legalEntityCustom : draft.legalEntity);
+                          updateField("legalEntity", "Lainnya");
+                        } else {
+                          setLegalEntityCustom("");
+                          updateField("legalEntity", value);
+                        }
+                      }}
                       className={selectClass}
                     >
                       <option value="">Pilih bentuk usaha</option>
@@ -438,6 +473,16 @@ export default function EditProfileSheet({
                         </option>
                       ))}
                     </select>
+                    {(draft.legalEntity === "Lainnya" || legalEntityCustom) && (
+                      <input
+                        aria-label="Bentuk badan usaha lainnya"
+                        value={legalEntityCustom}
+                        onChange={(event) => setLegalEntityCustom(event.target.value)}
+                        placeholder="Tulis bentuk badan usaha lainnya"
+                        maxLength={80}
+                        className={`${inputClass} mt-2`}
+                      />
+                    )}
                   </div>
                 </div>
 
@@ -448,8 +493,17 @@ export default function EditProfileSheet({
                     </label>
                     <select
                       id="company-sector"
-                      value={draft.sector}
-                      onChange={(event) => updateField("sector", event.target.value)}
+                      value={draft.sector === "Lainnya" || sectorCustom ? "Lainnya" : draft.sector}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        if (value === "Lainnya") {
+                          setSectorCustom(draft.sector === "Lainnya" ? sectorCustom : draft.sector);
+                          updateField("sector", "Lainnya");
+                        } else {
+                          setSectorCustom("");
+                          updateField("sector", value);
+                        }
+                      }}
                       className={selectClass}
                     >
                       <option value="">Pilih sektor</option>
@@ -459,6 +513,16 @@ export default function EditProfileSheet({
                         </option>
                       ))}
                     </select>
+                    {(draft.sector === "Lainnya" || sectorCustom) && (
+                      <input
+                        aria-label="Sektor industri lainnya"
+                        value={sectorCustom}
+                        onChange={(event) => setSectorCustom(event.target.value)}
+                        placeholder="Tulis sektor industri lainnya"
+                        maxLength={80}
+                        className={`${inputClass} mt-2`}
+                      />
+                    )}
                   </div>
                   <div>
                     <label className={labelClass} htmlFor="company-employee-count">

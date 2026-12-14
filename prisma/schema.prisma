@@ -59,17 +59,20 @@ model User {
 model CompanyProfile {
   id                 String   @id @default(cuid())
   userId             String   @unique
+  companyName        String
+  address            String?
+  npwp               String?
   displayName        String
   officialName       String
   legalEntity        String?
-  sector             String
+  sector             String?
   employeeCount      String?
   foundedYear        String?
-  city               String
-  province           String
+  city               String?
+  province           String?
   fullAddress        String
   websiteUrl         String?
-  companyDescription String
+  companyDescription String?
   cultureDescription String?
   cultureValues      String[] @default([])
   logoImage          String?

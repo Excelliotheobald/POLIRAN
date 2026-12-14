@@ -18,8 +18,11 @@ import {
   SlidersHorizontal,
   X,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import JobCard from "@/components/JobCard";
-import { useJobBookmarks, useOpenJobs } from "@/lib/jobs";
+import { useJobBookmarks, useOpenJobs, useViewerAccess } from "@/lib/jobs";
 import {
   EMPLOYMENT_TYPES,
   JOB_CITIES,
@@ -306,8 +309,33 @@ export default function LowonganPekerjaanPage() {
   const [showFloatingFilter, setShowFloatingFilter] = useState(false);
   const [savedOnly, setSavedOnly] = useState(false);
 
-  const { bookmarkedIds, toggleBookmark: handleToggleBookmark } = useJobBookmarks();
+  const router = useRouter();
+  const access = useViewerAccess();
+  const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
   const { status: jobsStatus, jobs, retry: retryJobs } = useOpenJobs();
+
+  const handleToggleBookmark: typeof toggleBookmark = (job) => {
+    if (access.state === "loading" || access.previewOnly) return;
+    if (access.state === "guest") {
+      toast.error("Masuk sebagai pelamar untuk menyimpan lowongan.");
+      router.push("/login/pelamar");
+      return;
+    }
+    if (access.state === "job-seeker-incomplete") {
+      toast.error("Lengkapi profil terlebih dahulu untuk menyimpan lowongan.");
+      router.push("/lengkapi-profil");
+      return;
+    }
+    toggleBookmark(job);
+  };
+
+  const bookmarkState = access.state === "loading"
+    ? "loading"
+    : access.previewOnly
+      ? "hidden"
+      : access.canBookmark
+        ? "enabled"
+        : "restricted";
 
   const openMobileSheet = useCallback((section: FilterSection = "all") => {
     setSheetFocus(section);
@@ -408,6 +436,27 @@ export default function LowonganPekerjaanPage() {
   return (
     <main className="relative min-h-screen overflow-x-hidden bg-[#F6F6F4] px-3 pb-24 pt-24 sm:px-6 sm:pb-14 sm:pt-28 lg:px-8">
       <div className="relative z-10 mx-auto max-w-7xl">
+        {access.state === "company" && (
+          <div className="mb-5 flex flex-col items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 shadow-sm sm:flex-row sm:items-center" role="status">
+            <p className="text-sm text-slate-600">
+              <span className="font-bold text-[#132238]">Anda masuk sebagai Mitra Perusahaan.</span>{" "}
+              Lowongan di halaman ini ditampilkan sebagai pratinjau publik.
+            </p>
+            <Link href="/dashboard/perusahaan" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#132238] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#000b1f]">
+              Ke Dashboard Perusahaan
+            </Link>
+          </div>
+        )}
+        {access.state === "job-seeker-incomplete" && (
+          <div className="mb-5 flex flex-col items-start justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 shadow-sm sm:flex-row sm:items-center" role="status">
+            <p className="text-sm text-amber-900">
+              <span className="font-bold">Lengkapi profil terlebih dahulu</span> untuk melamar dan menyimpan lowongan.
+            </p>
+            <Link href="/lengkapi-profil" className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#132238] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#000b1f]">
+              Lengkapi Profil
+            </Link>
+          </div>
+        )}
         {/* SEARCH HEADER — flat, no card */}
         <section
           aria-label="Pencarian lowongan pekerjaan"
@@ -723,6 +772,9 @@ export default function LowonganPekerjaanPage() {
                         job={job}
                         isBookmarked={bookmarkedIds.has(job.id)}
                         onToggleBookmark={handleToggleBookmark}
+                        detailHref={`/lowongan-pekerjaan/${job.id}`}
+                        bookmarkState={bookmarkState}
+                        previewOnly={access.previewOnly}
                       />
                     ))}
                   </div>

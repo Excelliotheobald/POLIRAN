@@ -33,6 +33,7 @@ export async function getSessionUserFromCookieValues({ token, legacyHash }: { to
         skills: true, interests: true, desiredWorkField: true, employmentStatus: true,
         jobSeekingStatus: true, verificationStatus: true, verificationNote: true, updatedAt: true,
       } },
+      companyProfile: { select: { displayName: true, officialName: true } },
     } } },
   });
 

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, CheckCircle, ChevronLeft, Eye, EyeOff, Lock, Mail, MapPin, Upload, User } from "lucide-react";
+import { ArrowRight, Building2, CheckCircle, ChevronLeft, Eye, EyeOff, Lock, Mail, MapPin, Upload, User } from "lucide-react";
 import { toast } from "sonner";
 import PoliranStrip from "@/components/PoliranStrip";
 
@@ -73,8 +73,13 @@ export default function RegisterCompanyPage() {
     event.preventDefault();
     setFormError(null);
 
-    if (!email || !password || !passwordConfirm || !fullName || !phone || !address) {
-      setFormError("Semua field wajib diisi, kecuali KTP dan NPWP.");
+    if (!companyName.trim() || !email || !password || !passwordConfirm || !fullName || !phone || !address) {
+      setFormError("Nama perusahaan, email, kata sandi, nama PIC, telepon PIC, dan alamat wajib diisi.");
+      return;
+    }
+
+    if (companyName.trim().length > 120) {
+      setFormError("Nama perusahaan maksimal 120 karakter.");
       return;
     }
 
@@ -123,7 +128,7 @@ export default function RegisterCompanyPage() {
           name: fullName.trim(),
           email: email.trim().toLowerCase(),
           phone: normalizedPhone,
-          company: companyName.trim() || fullName.trim(),
+          company: companyName.trim(),
           address: address.trim(),
           npwp: npwp.trim() || null,
           picName: fullName.trim(),
@@ -198,6 +203,28 @@ export default function RegisterCompanyPage() {
 
             {/* Comprehensive Registration Form */}
             <form onSubmit={handleSubmit} className="space-y-2.5 sm:space-y-3">
+              {/* Field 0: Nama Perusahaan / Usaha */}
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1" htmlFor="reg-company-name">
+                  Nama Perusahaan / Usaha <span className="text-red-600">*</span>
+                  <span className="hidden sm:block text-xs text-on-surface-variant font-normal">(Nama brand yang tampil di lowongan)</span>
+                </label>
+                <div className="relative flex items-center">
+                  <Building2 className="absolute left-3.5 text-on-surface-variant pointer-events-none w-5 h-5" />
+                  <input
+                    className="w-full pl-11 pr-4 py-2.5 bg-white text-on-surface rounded-lg placeholder-on-surface-variant focus:outline-none focus:bg-surface-container-lowest text-sm shadow-sm"
+                    id="reg-company-name"
+                    name="company"
+                    placeholder="Contoh: Warung Makan Nusantara"
+                    required
+                    maxLength={120}
+                    type="text"
+                    value={companyName}
+                    onChange={(e) => setCompanyName(e.target.value)}
+                  />
+                </div>
+              </div>
+
               {/* Field 1: Nama Lengkap */}
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface mb-1" htmlFor="reg-pic-fullname">

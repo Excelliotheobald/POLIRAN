@@ -30,6 +30,10 @@ interface JobCardProps {
   isBookmarked: boolean;
   onToggleBookmark: (job: Job) => void;
   detailHref?: string;
+  /** Controls the bookmark affordance for the current viewer role. */
+  bookmarkState?: "enabled" | "restricted" | "hidden" | "loading";
+  /** Company/other viewers only preview the public listing. */
+  previewOnly?: boolean;
 }
 
 /**
@@ -40,11 +44,14 @@ export default function JobCard({
   isBookmarked,
   onToggleBookmark,
   detailHref,
+  bookmarkState = "enabled",
+  previewOnly = false,
 }: JobCardProps) {
   const initials = getCompanyInitials(job.company);
 
   const detailActionClass =
     "inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0f172a] px-3 py-1.5 text-xs font-semibold text-white transition-colors duration-200 group-hover:bg-[#F59E0B] group-hover:text-[#0f172a]";
+  const detailActionLabel = previewOnly ? "Pratinjau" : "Lihat Detail";
 
   return (
     <article
@@ -126,8 +133,14 @@ export default function JobCard({
         </div>
 
         <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+          {bookmarkState === "hidden" ? (
+            <span className="inline-flex shrink-0 items-center rounded-full bg-[#eef3ff] px-2.5 py-1 text-[10px] font-semibold text-[#243B53]">
+              Pratinjau publik
+            </span>
+          ) : (
           <button
             type="button"
+            disabled={bookmarkState === "loading"}
             onClick={() => onToggleBookmark(job)}
             aria-pressed={isBookmarked}
             aria-label={
@@ -136,10 +149,12 @@ export default function JobCard({
                 : `Simpan lowongan ${job.title}`
             }
             title={isBookmarked ? "Tersimpan di browser" : "Simpan lowongan"}
-            className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] ${
+            className={`inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border transition-all duration-150 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] disabled:cursor-wait disabled:opacity-50 ${
               isBookmarked
                 ? "border-amber-300 bg-amber-100/90 text-[#B45309] shadow-xs hover:bg-amber-100"
-                : "border-[#132238]/12 bg-[#FAFBFD] text-[#243B53]/75 hover:border-[#132238]/25 hover:bg-white hover:text-[#132238]"
+                : bookmarkState === "restricted"
+                  ? "border-[#132238]/12 bg-[#FAFBFD] text-[#243B53]/50 hover:border-[#132238]/25 hover:bg-white hover:text-[#132238]"
+                  : "border-[#132238]/12 bg-[#FAFBFD] text-[#243B53]/75 hover:border-[#132238]/25 hover:bg-white hover:text-[#132238]"
             }`}
           >
             <Bookmark
@@ -149,10 +164,11 @@ export default function JobCard({
               aria-hidden="true"
             />
           </button>
+          )}
 
           {detailHref ? (
             <Link href={detailHref} className={detailActionClass}>
-              Lihat Detail
+              {detailActionLabel}
               <ArrowRight
                 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -160,7 +176,7 @@ export default function JobCard({
             </Link>
           ) : (
             <span className={detailActionClass}>
-              Lihat Detail
+              {detailActionLabel}
               <ArrowRight
                 className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5"
                 aria-hidden="true"

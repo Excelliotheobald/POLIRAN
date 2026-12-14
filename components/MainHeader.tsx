@@ -3,7 +3,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, User, ChevronDown, Menu, X, ChevronRight } from "lucide-react";
+import { LogOut, User, ChevronDown, LayoutDashboard, Menu, X, ChevronRight } from "lucide-react";
 
 const NAV_LINKS = [
   { href: "/", label: "Beranda" },
@@ -22,6 +22,9 @@ function MainHeader() {
     role: string;
     hasProfile: boolean;
     profileComplete: boolean;
+    displayName?: string | null;
+    companyName?: string | null;
+    picName?: string | null;
   } | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -48,6 +51,9 @@ function MainHeader() {
             role: data.user.role,
             hasProfile: data.user.hasProfile,
             profileComplete: data.user.profileComplete,
+            displayName: data.user.displayName ?? null,
+            companyName: data.user.companyName ?? null,
+            picName: data.user.picName ?? null,
           });
         }
       })
@@ -92,6 +98,16 @@ function MainHeader() {
       router.push("/profil");
     } else if (user?.role === "COMPANY") {
       router.push("/dashboard/perusahaan/profil");
+    }
+    setDropdownOpen(false);
+    setMobileMenuOpen(false);
+  };
+
+  const handleDashboardClick = () => {
+    if (user?.role === "JOB_SEEKER") {
+      router.push("/dashboard/pelamar");
+    } else if (user?.role === "COMPANY") {
+      router.push("/dashboard/perusahaan");
     }
     setDropdownOpen(false);
     setMobileMenuOpen(false);
@@ -227,6 +243,9 @@ function MainHeader() {
     : "bg-blue-50 text-blue-700";
 
   const userRoleLabel = user?.role === "JOB_SEEKER" ? "Pelamar" : "Perusahaan";
+  const primaryAccountName = user?.role === "COMPANY"
+    ? (user.displayName || user.companyName || user.name)
+    : (user?.name ?? "");
 
   const loginLinkClass = isHomePage
     ? "text-white border border-white/80 hover:bg-white/10 hover:border-white"
@@ -311,11 +330,11 @@ function MainHeader() {
                   ) : user.hasProfile ? (
                     <User className="w-5 h-5" aria-hidden="true" />
                   ) : (
-                    <span className="text-sm">{getInitials(user.name)}</span>
+                    <span className="text-sm">{getInitials(primaryAccountName)}</span>
                   )}
                 </div>
                 <span className="hidden sm:block text-sm font-medium truncate max-w-[120px]">
-                  {user.name}
+                  {primaryAccountName}
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 flex-shrink-0 transition-transform ${dropdownOpen ? "rotate-180" : ""}`}
@@ -331,23 +350,38 @@ function MainHeader() {
                 >
                   <div className="px-4 py-3 border-b border-slate-100">
                     <p className="text-sm font-semibold text-slate-900 truncate">
-                      {user.name}
+                      {primaryAccountName}
                     </p>
                     <p className="text-xs text-slate-500 truncate mt-0.5">
                       {user.email}
                     </p>
+                    {user.role === "COMPANY" && user.picName ? (
+                      <p className="text-xs text-slate-500 truncate mt-0.5">PIC: {user.picName}</p>
+                    ) : null}
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-2 ${userRoleBadgeClass}`}>
                       {userRoleLabel}
                     </span>
                   </div>
-                  <button
-                    onClick={handleProfileClick}
-                    className="w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 min-h-[44px]"
-                    role="menuitem"
-                  >
-                    <User className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
-                    Profil
-                  </button>
+                  {user.role === "JOB_SEEKER" && (
+                    <button
+                      onClick={handleProfileClick}
+                      className="w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 min-h-[44px]"
+                      role="menuitem"
+                    >
+                      <User className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                      Profil
+                    </button>
+                  )}
+                  {(user.role === "JOB_SEEKER" || user.role === "COMPANY") && (
+                    <button
+                      onClick={handleDashboardClick}
+                      className="w-full px-4 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-2 min-h-[44px]"
+                      role="menuitem"
+                    >
+                      <LayoutDashboard className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                      {user.role === "COMPANY" ? "Dashboard Perusahaan" : "Dashboard Pelamar"}
+                    </button>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="w-full px-4 py-2.5 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 min-h-[44px]"
@@ -457,19 +491,33 @@ function MainHeader() {
               {user ? (
                 <div className="space-y-3">
                   <div className="px-2">
-                    <p className="text-sm font-semibold text-white">{user.name}</p>
+                    <p className="text-sm font-semibold text-white">{primaryAccountName}</p>
                     <p className="text-xs text-slate-400 truncate mt-0.5">{user.email}</p>
+                    {user.role === "COMPANY" && user.picName ? (
+                      <p className="text-xs text-slate-400 truncate mt-0.5">PIC: {user.picName}</p>
+                    ) : null}
                     <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium mt-2 ${userRoleBadgeClass}`}>
                       {userRoleLabel}
                     </span>
                   </div>
-                  <button
-                    onClick={handleProfileClick}
-                    className="w-full px-4 py-3 text-left text-base text-slate-300 hover:bg-slate-800/50 hover:text-white rounded-lg flex items-center gap-3 transition-colors min-h-[48px]"
-                  >
-                    <User className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
-                    Profil
-                  </button>
+                  {user.role === "JOB_SEEKER" && (
+                    <button
+                      onClick={handleProfileClick}
+                      className="w-full px-4 py-3 text-left text-base text-slate-300 hover:bg-slate-800/50 hover:text-white rounded-lg flex items-center gap-3 transition-colors min-h-[48px]"
+                    >
+                      <User className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                      Profil
+                    </button>
+                  )}
+                  {(user.role === "JOB_SEEKER" || user.role === "COMPANY") && (
+                    <button
+                      onClick={handleDashboardClick}
+                      className="w-full px-4 py-3 text-left text-base text-slate-300 hover:bg-slate-800/50 hover:text-white rounded-lg flex items-center gap-3 transition-colors min-h-[48px]"
+                    >
+                      <LayoutDashboard className="w-5 h-5 flex-shrink-0" aria-hidden="true" />
+                      {user.role === "COMPANY" ? "Dashboard Perusahaan" : "Dashboard Pelamar"}
+                    </button>
+                  )}
                   <button
                     onClick={handleLogout}
                     className="w-full px-4 py-3 text-left text-base text-red-400 hover:bg-red-500/10 hover:text-red-300 rounded-lg flex items-center gap-3 transition-colors min-h-[48px]"

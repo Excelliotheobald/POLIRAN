@@ -113,6 +113,78 @@ type OpenJobsState =
   | { status: "ready"; jobs: Job[] }
   | { status: "error"; jobs: Job[] };
 
+export type ViewerAccessState =
+  | "loading"
+  | "guest"
+  | "job-seeker-incomplete"
+  | "job-seeker-complete"
+  | "company"
+  | "other";
+
+export type ViewerAccess = {
+  state: ViewerAccessState;
+  role: string | null;
+  profileComplete: boolean;
+  canBookmark: boolean;
+  previewOnly: boolean;
+};
+
+const LOADING_ACCESS: ViewerAccess = {
+  state: "loading",
+  role: null,
+  profileComplete: false,
+  canBookmark: false,
+  previewOnly: false,
+};
+
+/**
+ * Role-aware access for public job pages. Public listings stay visible to
+ * everyone; seeker-only actions (bookmark/apply) are derived here so the
+ * homepage, job board and job detail behave consistently.
+ */
+export function useViewerAccess(): ViewerAccess {
+  const [access, setAccess] = useState<ViewerAccess>(LOADING_ACCESS);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch("/api/auth/me", { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : { user: null }))
+      .then((data: {
+        user?: { role?: string; profileComplete?: boolean } | null;
+      }) => {
+        const user = data.user;
+        if (!user?.role) {
+          setAccess({ state: "guest", role: null, profileComplete: false, canBookmark: false, previewOnly: false });
+          return;
+        }
+        if (user.role === "COMPANY") {
+          setAccess({ state: "company", role: user.role, profileComplete: false, canBookmark: false, previewOnly: true });
+          return;
+        }
+        if (user.role === "JOB_SEEKER") {
+          const complete = user.profileComplete === true;
+          setAccess({
+            state: complete ? "job-seeker-complete" : "job-seeker-incomplete",
+            role: user.role,
+            profileComplete: complete,
+            canBookmark: complete,
+            previewOnly: false,
+          });
+          return;
+        }
+        setAccess({ state: "other", role: user.role, profileComplete: false, canBookmark: false, previewOnly: true });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setAccess({ state: "guest", role: null, profileComplete: false, canBookmark: false, previewOnly: false });
+        }
+      });
+    return () => controller.abort();
+  }, []);
+
+  return access;
+}
+
 /**
  * Loads published job postings that are still accepting applications.
  */

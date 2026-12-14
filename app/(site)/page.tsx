@@ -3,8 +3,11 @@
 import { Fragment, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { TriangleExclamationPoint } from "lucide-react";
+import { toast } from "sonner";
 import JobCard from "@/components/JobCard";
-import { useJobBookmarks, useOpenJobs } from "@/lib/jobs";
+import { useJobBookmarks, useOpenJobs, useViewerAccess, type ViewerAccess } from "@/lib/jobs";
 
 /* -------------------------------------------------------------------------- */
 /*  Types                                                                     */
@@ -228,9 +231,33 @@ function QuickAccessBanner() {
 /*  BEGIN: LowonganTerbaruSection                                             */
 /* -------------------------------------------------------------------------- */
 
-function LowonganTerbaruSection({ query }: { query: string }) {
+function LowonganTerbaruSection({ query, access }: { query: string; access: ViewerAccess }) {
+  const router = useRouter();
   const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
   const { status: jobsStatus, jobs } = useOpenJobs();
+
+  const handleToggleBookmark: typeof toggleBookmark = (job) => {
+    if (access.state === "loading" || access.previewOnly) return;
+    if (access.state === "guest") {
+      toast.error("Masuk sebagai pelamar untuk menyimpan lowongan.");
+      router.push("/login/pelamar");
+      return;
+    }
+    if (access.state === "job-seeker-incomplete") {
+      toast.error("Lengkapi profil terlebih dahulu untuk menyimpan lowongan.");
+      router.push("/lengkapi-profil");
+      return;
+    }
+    toggleBookmark(job);
+  };
+
+  const bookmarkState = access.state === "loading"
+    ? "loading"
+    : access.previewOnly
+      ? "hidden"
+      : access.canBookmark
+        ? "enabled"
+        : "restricted";
 
   const visibleJobs = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -273,8 +300,10 @@ function LowonganTerbaruSection({ query }: { query: string }) {
             key={job.id}
             job={job}
             isBookmarked={bookmarkedIds.has(job.id)}
-            onToggleBookmark={toggleBookmark}
-            detailHref="/lowongan-pekerjaan"
+            onToggleBookmark={handleToggleBookmark}
+            detailHref={`/lowongan-pekerjaan/${job.id}`}
+            bookmarkState={bookmarkState}
+            previewOnly={access.previewOnly}
           />
         ))}
 
@@ -387,6 +416,7 @@ function ProgramUnggulanSection() {
 
 export default function Home() {
   const [query, setQuery] = useState("");
+  const access = useViewerAccess();
 
   const scrollToJobs = () => {
     document
@@ -405,6 +435,48 @@ export default function Home() {
 
   return (
     <>
+      {access.state === "job-seeker-incomplete" && (
+        <div className="fixed top-[92px] right-4 z-40 w-[calc(100%-2rem)] sm:w-96">
+          <div className="rounded-xl border border-amber-100 bg-gradient-to-b from-amber-50 to-white p-5 shadow-xl ring-1 ring-amber-100/50">
+            <div className="flex items-start gap-3">
+              <TriangleExclamationPoint className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+              <div className="flex-1">
+                <h2 className="text-sm font-bold tracking-tight text-slate-900">Lengkapi Profil Terlebih Dahulu</h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Untuk melamar pekerjaan dan menggunakan semua fitur POLIRAN, silakan lengkapi profil Anda terlebih dahulu.
+                </p>
+                <Link
+                  href="/lengkapi-profil"
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#132238] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#000b1f] focus:outline-none focus:ring-2 focus:ring-[#132238]/20 focus:ring-offset-2 active:scale-[0.98]"
+                >
+                  Lengkapi Sekarang
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {access.state === "company" && (
+        <div className="fixed top-[92px] right-4 z-40 w-[calc(100%-2rem)] sm:w-96">
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xl ring-1 ring-slate-100">
+            <div className="flex items-start gap-3">
+              <TriangleExclamationPoint className="mt-0.5 h-5 w-5 shrink-0 text-[#132238]" aria-hidden="true" />
+              <div className="flex-1">
+                <h2 className="text-sm font-bold tracking-tight text-slate-900">Anda masuk sebagai Mitra Perusahaan</h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                  Anda dapat melihat lowongan sebagai pratinjau publik. Kelola lowongan dari dashboard perusahaan.
+                </p>
+                <Link
+                  href="/dashboard/perusahaan"
+                  className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#132238] px-4 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#000b1f] focus:outline-none focus:ring-2 focus:ring-[#132238]/20 focus:ring-offset-2 active:scale-[0.98]"
+                >
+                  Ke Dashboard Perusahaan
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       <main>
         <HeroSection
           query={query}
@@ -415,7 +487,7 @@ export default function Home() {
 
         <QuickAccessBanner />
 
-        <LowonganTerbaruSection query={query} />
+        <LowonganTerbaruSection query={query} access={access} />
 
         <ProgramUnggulanSection />
       </main>

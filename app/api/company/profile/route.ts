@@ -33,17 +33,19 @@ export async function PATCH(request: Request) {
   const profile = await prisma.companyProfile.upsert({
     where: { userId: sessionUser.id },
     create: {
-      userId: sessionUser.id, displayName: text("displayName"), officialName: text("officialName"),
-      legalEntity: text("legalEntity") || null, sector: text("sector"), employeeCount: text("employeeCount") || null,
-      foundedYear: text("foundedYear") || null, city: text("city"), province: text("province"), fullAddress: text("fullAddress"),
-      websiteUrl: text("websiteUrl") || null, companyDescription: text("companyDescription"), cultureDescription: text("cultureDescription") || null,
+      userId: sessionUser.id, companyName: text("displayName"), address: text("fullAddress") || null, npwp: text("npwp") || null,
+      displayName: text("displayName"), officialName: text("officialName"),
+      legalEntity: text("legalEntity") || null, sector: text("sector") || null, employeeCount: text("employeeCount") || null,
+      foundedYear: text("foundedYear") || null, city: text("city") || null, province: text("province") || null, fullAddress: text("fullAddress"),
+      websiteUrl: text("websiteUrl") || null, companyDescription: text("companyDescription") || null, cultureDescription: text("cultureDescription") || null,
       cultureValues: array, logoImage: text("logoImage") || null, coverImage: text("coverImage") || null,
     },
     update: {
+      companyName: text("displayName"), address: text("fullAddress") || null, npwp: text("npwp") || null,
       displayName: text("displayName"), officialName: text("officialName"), legalEntity: text("legalEntity") || null,
-      sector: text("sector"), employeeCount: text("employeeCount") || null, foundedYear: text("foundedYear") || null,
-      city: text("city"), province: text("province"), fullAddress: text("fullAddress"), websiteUrl: text("websiteUrl") || null,
-      companyDescription: text("companyDescription"), cultureDescription: text("cultureDescription") || null,
+      sector: text("sector") || null, employeeCount: text("employeeCount") || null, foundedYear: text("foundedYear") || null,
+      city: text("city") || null, province: text("province") || null, fullAddress: text("fullAddress"), websiteUrl: text("websiteUrl") || null,
+      companyDescription: text("companyDescription") || null, cultureDescription: text("cultureDescription") || null,
       cultureValues: array, logoImage: text("logoImage") || null, coverImage: text("coverImage") || null,
     },
   });

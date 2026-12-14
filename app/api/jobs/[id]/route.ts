@@ -1,14 +1,69 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { isCompanyProfileComplete } from "@/lib/company-profile";
+import { startOfTodayForDateColumn } from "@/lib/job-postings";
 import { prisma } from "@/lib/prisma";
+
+export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
+  const { id } = await context.params;
+  const job = await prisma.jobVacancy.findFirst({
+    where: {
+      id,
+      status: "PUBLISHED",
+      OR: [{ deadline: null }, { deadline: { gte: startOfTodayForDateColumn() } }],
+    },
+    select: {
+      id: true,
+      title: true,
+      category: true,
+      subcategory: true,
+      quota: true,
+      employmentType: true,
+      experienceLevel: true,
+      experience: true,
+      workSystem: true,
+      province: true,
+      city: true,
+      address: true,
+      description: true,
+      responsibilities: true,
+      education: true,
+      studyField: true,
+      documents: true,
+      skills: true,
+      mandatoryRequirements: true,
+      optionalRequirements: true,
+      salaryMode: true,
+      minimumSalary: true,
+      maximumSalary: true,
+      fixedSalary: true,
+      salaryPeriod: true,
+      benefits: true,
+      extraBenefits: true,
+      selectionStages: true,
+      deadline: true,
+      status: true,
+      publishedAt: true,
+      company: { select: { displayName: true } },
+    },
+  });
+
+  if (!job) {
+    return NextResponse.json({ error: "Lowongan tidak ditemukan atau sudah ditutup." }, { status: 404 });
+  }
+
+  return NextResponse.json(
+    { job: { ...job, company: job.company.displayName } },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
 
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser(request);
   if (!user || user.role !== "COMPANY") return NextResponse.json({ error: "Akses perusahaan diperlukan." }, { status: 403 });
   const { id } = await context.params;
   const profile = await prisma.companyProfile.findUnique({ where: { userId: user.id } });
-  if (!profile || !isCompanyProfileComplete(profile)) return NextResponse.json({ error: "Lengkapi profil perusahaan terlebih dahulu." }, { status: 422 });
+  if (!profile || !isCompanyProfileComplete(profile)) return NextResponse.json({ error: "Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan.", code: "COMPANY_PROFILE_INCOMPLETE" }, { status: 422 });
   const existing = await prisma.jobVacancy.findFirst({ where: { id, companyId: profile.id } });
   if (!existing) return NextResponse.json({ error: "Lowongan tidak ditemukan atau bukan milik perusahaan ini." }, { status: 404 });
 
@@ -26,7 +81,8 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   if (!user || user.role !== "COMPANY") return NextResponse.json({ error: "Akses perusahaan diperlukan." }, { status: 403 });
   const { id } = await context.params;
   const profile = await prisma.companyProfile.findUnique({ where: { userId: user.id } });
-  const existing = profile ? await prisma.jobVacancy.findFirst({ where: { id, companyId: profile.id } }) : null;
+  if (!profile || !isCompanyProfileComplete(profile)) return NextResponse.json({ error: "Lengkapi profil perusahaan terlebih dahulu untuk mengelola lowongan.", code: "COMPANY_PROFILE_INCOMPLETE" }, { status: 422 });
+  const existing = await prisma.jobVacancy.findFirst({ where: { id, companyId: profile.id } });
   if (!existing) return NextResponse.json({ error: "Lowongan tidak ditemukan atau bukan milik perusahaan ini." }, { status: 404 });
   await prisma.jobVacancy.delete({ where: { id } });
   return NextResponse.json({ message: "Lowongan dihapus." });

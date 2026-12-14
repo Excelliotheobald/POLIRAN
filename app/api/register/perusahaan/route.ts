@@ -44,14 +44,21 @@ export async function POST(request: Request) {
     : body.picPhone
       ? normalizePhone(body.picPhone)
       : "";
-  const company = body.company?.trim() || null;
-  const address = body.address?.trim() || null;
+  const company = body.company?.trim() ?? "";
+  const address = body.address?.trim() ?? "";
   const city = body.city?.trim() || null;
   const npwp = body.npwp?.trim() || null;
 
-  if (!email || !password || !passwordConfirm || !picName || !picPhone) {
+  if (!email || !password || !passwordConfirm || !picName || !picPhone || !company || !address) {
     return NextResponse.json(
-      { error: "Semua field wajib diisi, kecuali NPWP." },
+      { error: "Nama perusahaan, email, kata sandi, nama PIC, telepon PIC, dan alamat wajib diisi." },
+      { status: 400 },
+    );
+  }
+
+  if (company.length > 120) {
+    return NextResponse.json(
+      { error: "Nama perusahaan maksimal 120 karakter." },
       { status: 400 },
     );
   }
@@ -117,13 +124,16 @@ export async function POST(request: Request) {
         role: "COMPANY",
         companyProfile: {
           create: {
-            displayName: company ?? picName,
-            officialName: company ?? picName,
-            sector: "Belum ditentukan",
-            city: city ?? "Belum ditentukan",
-            province: "Belum ditentukan",
-            fullAddress: address ?? "Belum ditentukan",
-            companyDescription: "Profil perusahaan belum dilengkapi. Lengkapi profil sebelum mempublikasikan lowongan.",
+            companyName: company,
+            address,
+            npwp,
+            displayName: company,
+            officialName: company,
+            sector: null,
+            city,
+            province: null,
+            fullAddress: address,
+            companyDescription: null,
           },
         },
       },

@@ -113,13 +113,13 @@ const FAQ_DATA: FAQItem[] = [
     id: "perusahaan-2",
     category: "perusahaan",
     question: "Dokumen apa yang diperlukan untuk verifikasi perusahaan?",
-    answer: "Akta Pendirian, NPWP, NIB/IZIN USAHA, SIUP (jika berlaku), SK Kemenkumham, surat kuasa pengurus, dan KTP pengurus bertanda tangan. File dalam format PDF/JPG maksimal 5 MB.",
+    answer: "Verifikasi mitra belum dibuka. Pada tahap verifikasi yang sedang disiapkan, dokumen yang akan diminta meliputi Akta Pendirian, NPWP, NIB/Izin Usaha, dan KTP pengurus. Saat ini perusahaan dapat langsung melengkapi profil dan menerbitkan lowongan.",
   },
   {
     id: "perusahaan-3",
     category: "perusahaan",
     question: "Berapa lama proses verifikasi perusahaan?",
-    answer: "Proses verifikasi umumnya 1–3 hari kerja setelah dokumen lengkap diterima. Tim akan menghubungi jika diperlukan kelengkapan dokumen.",
+    answer: "Verifikasi mitra belum dibuka, jadi belum ada durasi proses yang berlaku. Perusahaan tetap dapat melengkapi profil dan menerbitkan lowongan sekarang; alur verifikasi akan diumumkan setelah siap.",
   },
   {
     id: "perusahaan-4",

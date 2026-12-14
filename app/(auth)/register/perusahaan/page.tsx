@@ -37,6 +37,7 @@ export default function RegisterCompanyPage() {
   const [address, setAddress] = useState("");
   const [picDocument, setPicDocument] = useState<File | null>(null);
   const [npwp, setNpwp] = useState("");
+  const [agreement, setAgreement] = useState(false);
 
   const validatePassword = (val: string): string | null => {
     if (!/[0-9]/.test(val)) {
@@ -75,6 +76,11 @@ export default function RegisterCompanyPage() {
 
     if (!companyName.trim() || !email || !password || !passwordConfirm || !fullName || !phone || !address) {
       setFormError("Nama perusahaan, email, kata sandi, nama PIC, telepon PIC, dan alamat wajib diisi.");
+      return;
+    }
+
+    if (!agreement) {
+      setFormError("Anda harus menyetujui syarat dan ketentuan.");
       return;
     }
 
@@ -438,6 +444,28 @@ export default function RegisterCompanyPage() {
                   <input id="reg-pic-ktp" type="file" accept="image/jpeg,image/png,application/pdf" className="sr-only" onChange={(e) => setPicDocument(e.target.files?.[0] ?? null)} />
                 </label>
               </div>
+              </div>
+
+              <div>
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-on-surface-variant">
+                  <input
+                    className="mt-0.5 h-4 w-4 shrink-0 rounded text-[#132238] focus:ring-[#132238]/30"
+                    type="checkbox"
+                    checked={agreement}
+                    onChange={(e) => setAgreement(e.target.checked)}
+                  />
+                  <span>
+                    Saya menyatakan data perusahaan yang saya masukkan adalah benar dan menyetujui{" "}
+                    <Link href="/syarat-ketentuan" className="font-bold text-[#132238] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] rounded-sm">
+                      Syarat & Ketentuan
+                    </Link>{" "}
+                    dan{" "}
+                    <Link href="/kebijakan-privasi" className="font-bold text-[#132238] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] rounded-sm">
+                      Kebijakan Privasi
+                    </Link>
+                    .
+                  </span>
+                </label>
               </div>
 
               {formError && (

@@ -61,10 +61,28 @@ interface UserData {
 export default function PerusahaanDashboardClient() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [activeJobs, setActiveJobs] = useState<number | null>(null);
+  const [totalApplicants, setTotalApplicants] = useState<number | null>(null);
   const router = useRouter();
   const companyAccess = useCompanyProfileAccess();
 
   useEffect(() => {
+    fetch("/api/jobs?mine=1", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { jobs?: { status?: string }[] } | null) => {
+        if (Array.isArray(data?.jobs)) {
+          setActiveJobs(data.jobs.filter((job) => job.status === "PUBLISHED").length);
+        }
+      })
+      .catch(() => {});
+    fetch("/api/company/applications", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { total?: number; applications?: unknown[] } | null) => {
+        if (typeof data?.total === "number") setTotalApplicants(data.total);
+        else if (Array.isArray(data?.applications)) setTotalApplicants(data.applications.length);
+      })
+      .catch(() => {});
+
     fetch("/api/auth/me", { cache: "no-store" })
       .then((res) => res.json())
       .then((data) => {
@@ -109,13 +127,13 @@ export default function PerusahaanDashboardClient() {
   const stats = [
     {
       label: "Lowongan Aktif",
-      value: "0",
+      value: activeJobs === null ? "..." : String(activeJobs),
       icon: Briefcase,
       color: "text-blue-600 bg-blue-50",
     },
     {
       label: "Total Pelamar",
-      value: "0",
+      value: totalApplicants === null ? "..." : String(totalApplicants),
       icon: Users,
       color: "text-emerald-600 bg-emerald-50",
     },
@@ -159,10 +177,10 @@ export default function PerusahaanDashboardClient() {
         : "Lengkapi profil perusahaan",
     },
     {
-      label: "Status Verifikasi",
-      href: "/dashboard/perusahaan/verifikasi",
-      icon: ShieldCheck,
-      description: "Pantau status verifikasi mitra",
+      label: "Pelamar Masuk",
+      href: "/dashboard/perusahaan/pelamar",
+      icon: Users,
+      description: "Lihat lamaran yang masuk",
     },
   ];
 

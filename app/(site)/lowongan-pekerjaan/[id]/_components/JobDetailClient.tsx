@@ -14,6 +14,7 @@ import {
   Layers,
   MapPin,
   Wallet,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useJobBookmarks, useViewerAccess, type Job } from "@/lib/jobs";
@@ -66,6 +67,10 @@ export default function JobDetailClient({ id }: { id: string }) {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [coverNote, setCoverNote] = useState("");
+  const [applying, setApplying] = useState(false);
+  const [appliedStatus, setAppliedStatus] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -83,6 +88,39 @@ export default function JobDetailClient({ id }: { id: string }) {
       });
     return () => controller.abort();
   }, [id]);
+
+  useEffect(() => {
+    if (!job || access.state === "loading" || access.state === "company" || access.state === "other") return;
+    const key = `poliran-viewed-${job.id}`;
+    try {
+      if (window.sessionStorage.getItem(key)) return;
+      window.sessionStorage.setItem(key, "1");
+    } catch {
+      return;
+    }
+    fetch(`/api/jobs/${job.id}/view`, { method: "POST" }).catch(() => {});
+  }, [job, access.state]);
+
+  useEffect(() => {
+    if (!job || access.state !== "job-seeker-complete") return;
+    const controller = new AbortController();
+    fetch(`/api/applications?jobId=${job.id}`, { cache: "no-store", signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { application?: { status?: string } | null } | null) => {
+        if (data?.application?.status) setAppliedStatus(data.application.status);
+      })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [job, access.state]);
+
+  useEffect(() => {
+    if (!applyOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setApplyOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [applyOpen]);
 
   const handleToggleBookmark = () => {
     if (!job || access.state === "loading" || access.previewOnly) return;
@@ -108,6 +146,35 @@ export default function JobDetailClient({ id }: { id: string }) {
       salary: "",
       deadline: job.deadline?.slice(0, 10) ?? "",
     } satisfies Job);
+  };
+
+  const deadlinePassed = Boolean(
+    job?.deadline && job.deadline.slice(0, 10) < new Date().toISOString().slice(0, 10),
+  );
+
+  const submitApplication = async () => {
+    if (!job || applying) return;
+    setApplying(true);
+    try {
+      const res = await fetch("/api/applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: job.id, coverNote }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        toast.error(data?.error ?? "Lamaran belum bisa dikirim.");
+        return;
+      }
+      setAppliedStatus(data.application?.status ?? "SUBMITTED");
+      setApplyOpen(false);
+      setCoverNote("");
+      toast.success("Lamaran berhasil dikirim.");
+    } catch {
+      toast.error("Koneksi bermasalah. Lamaran belum terkirim.");
+    } finally {
+      setApplying(false);
+    }
   };
 
   if (loading) {
@@ -292,9 +359,19 @@ export default function JobDetailClient({ id }: { id: string }) {
                   Lengkapi Profil untuk Melamar <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               ) : access.state === "job-seeker-complete" ? (
-                <button type="button" onClick={() => toast.info("Pendaftaran lamaran online belum tersedia. Pantau pengumuman POLIRAN untuk pembukaan lamaran.")} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#132238] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#000b1f] sm:w-auto">
-                  Lamar Sekarang <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </button>
+                appliedStatus ? (
+                  <button type="button" disabled className="inline-flex min-h-12 w-full cursor-default items-center justify-center gap-2 rounded-lg bg-emerald-600 px-6 py-3 text-sm font-bold text-white sm:w-auto">
+                    <Check className="h-4 w-4" aria-hidden="true" /> Sudah Melamar
+                  </button>
+                ) : deadlinePassed ? (
+                  <button type="button" disabled className="inline-flex min-h-12 w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg bg-slate-300 px-6 py-3 text-sm font-bold text-slate-600 sm:w-auto">
+                    Pendaftaran Ditutup
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => setApplyOpen(true)} className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#132238] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#000b1f] sm:w-auto">
+                    Lamar Sekarang <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )
               ) : access.state === "company" ? (
                 <Link href="/dashboard/perusahaan" className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#132238] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#000b1f] sm:w-auto">
                   Ke Dashboard Perusahaan <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -306,6 +383,73 @@ export default function JobDetailClient({ id }: { id: string }) {
           </div>
         </article>
       </div>
+
+      {applyOpen && job ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center"
+          role="presentation"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setApplyOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="apply-dialog-title"
+            className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h2 id="apply-dialog-title" className="text-base font-bold text-[#132238]">
+                Lamar: {job.title}
+              </h2>
+              <button
+                type="button"
+                aria-label="Tutup formulir lamaran"
+                onClick={() => setApplyOpen(false)}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#132238] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              Lamaran Anda beserta profil lengkap (kontak, pendidikan, dan keahlian) akan dibagikan
+              ke {job.company}.
+            </p>
+            <label className="mt-4 block text-xs font-semibold uppercase tracking-wider text-[#132238]" htmlFor="apply-cover-note">
+              Catatan untuk perusahaan (opsional)
+            </label>
+            <textarea
+              id="apply-cover-note"
+              value={coverNote}
+              onChange={(event) => setCoverNote(event.target.value)}
+              maxLength={500}
+              rows={4}
+              autoFocus
+              placeholder="Contoh: Saya berpengalaman dua tahun di bidang ini dan siap mulai secepatnya."
+              className="mt-1.5 w-full resize-y rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#132238] focus:ring-2 focus:ring-[#132238]/20"
+            />
+            <p className="text-right text-xs tabular-nums text-slate-400">{coverNote.length}/500</p>
+            <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setApplyOpen(false)}
+                disabled={applying}
+                className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238]"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={submitApplication}
+                disabled={applying}
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#132238] px-6 text-sm font-bold text-white transition hover:bg-[#000b1f] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] focus-visible:ring-offset-2"
+              >
+                {applying ? "Mengirim..." : "Kirim Lamaran"}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </main>
   );
 }

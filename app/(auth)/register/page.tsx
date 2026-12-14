@@ -24,7 +24,7 @@ const ROLE_OPTIONS = [
     title: "Pelamar Kerja",
     subtitle: "Pencari Kerja & Peserta Pelatihan",
     description:
-      "Daftar akun untuk melamar kerja, mengikuti pelatihan gratis, dan sertifikasi resmi Polri.",
+      "Daftar akun untuk melamar kerja dan membangun profil yang mudah ditemukan perusahaan.",
     ctaText: "Daftar sebagai Pelamar",
   },
   {

@@ -70,17 +70,17 @@ const FEATURED_PROGRAMS: FeaturedProgram[] = [
     icon: "fa-solid fa-comments",
     iconWrapClassName:
       "w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mb-4",
-    title: "Bimbingan Karier & Konseling",
+    title: "Bimbingan Karier",
     description:
-      "Dukungan psikologi kerja serta konsultasi pengembangan potensi diri bersama pakar ketenagakerjaan dan jajaran Polri.",
+      "Panduan pengembangan diri dan persiapan kerja melalui program POLIRAN.",
   },
   {
     icon: "fa-solid fa-certificate",
     iconWrapClassName:
       "w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xl mb-4",
-    title: "Sertifikasi Keahlian Gratis",
+    title: "Pelatihan Keterampilan",
     description:
-      "Program pelatihan vokasi gratis berstandar BNSP, mencakup keahlian teknis, administrasi, security berizin, hingga barista.",
+      "Program pembinaan keterampilan untuk pencari kerja, dari administrasi hingga barista, sedang disiapkan POLIRAN.",
   },
   {
     id: "mitra",
@@ -89,7 +89,7 @@ const FEATURED_PROGRAMS: FeaturedProgram[] = [
       "w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mb-4",
     title: "Penyaluran Kerja Terpadu",
     description:
-      "Akses langsung dengan jaringan mitra industri skala nasional untuk penempatan tenaga kerja terverifikasi dan aman.",
+      "Akses lowongan dari perusahaan mitra yang terdaftar di POLIRAN, lengkap dengan lamaran online.",
   },
 ];
 

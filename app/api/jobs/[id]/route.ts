@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { isCompanyProfileComplete } from "@/lib/company-profile";
-import { startOfTodayForDateColumn } from "@/lib/job-postings";
+import { validateJobPosting } from "@/lib/job-options";
+import { parseJobPostingInput, startOfTodayForDateColumn, toDraftJobData, toPublishedJobData } from "@/lib/job-postings";
 import { prisma } from "@/lib/prisma";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
@@ -67,12 +68,47 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   const existing = await prisma.jobVacancy.findFirst({ where: { id, companyId: profile.id } });
   if (!existing) return NextResponse.json({ error: "Lowongan tidak ditemukan atau bukan milik perusahaan ini." }, { status: 404 });
 
-  let body: { status?: "DRAFT" | "PUBLISHED" | "CLOSED" };
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 }); }
-  if (!body.status || !["DRAFT", "PUBLISHED", "CLOSED"].includes(body.status)) {
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
+    body = parsed as Record<string, unknown>;
+  } catch { return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 }); }
+
+  const hasFullPayload = "title" in body || "category" in body || "description" in body;
+  if (hasFullPayload) {
+    const targetStatus =
+      body.status === "DRAFT" || body.status === "PUBLISHED"
+        ? body.status
+        : existing.status === "CLOSED"
+          ? "PUBLISHED"
+          : existing.status;
+    const input = parseJobPostingInput(body);
+
+    if (targetStatus === "DRAFT") {
+      const job = await prisma.jobVacancy.update({
+        where: { id },
+        data: { ...toDraftJobData(input), publishedAt: existing.publishedAt, closedAt: null },
+      });
+      return NextResponse.json({ job });
+    }
+
+    const validated = validateJobPosting(input);
+    if (!validated.ok) {
+      return NextResponse.json({ error: validated.error, step: validated.step }, { status: 400 });
+    }
+    const job = await prisma.jobVacancy.update({
+      where: { id },
+      data: { ...toPublishedJobData(validated.data, existing.publishedAt ?? new Date()), closedAt: null },
+    });
+    return NextResponse.json({ job });
+  }
+
+  if (body.status !== "DRAFT" && body.status !== "PUBLISHED" && body.status !== "CLOSED") {
     return NextResponse.json({ error: "Status lowongan tidak valid." }, { status: 400 });
   }
-  const job = await prisma.jobVacancy.update({ where: { id }, data: { status: body.status, publishedAt: body.status === "PUBLISHED" ? existing.publishedAt ?? new Date() : existing.publishedAt, closedAt: body.status === "CLOSED" ? new Date() : null } });
+  const status = body.status;
+  const job = await prisma.jobVacancy.update({ where: { id }, data: { status, publishedAt: status === "PUBLISHED" ? existing.publishedAt ?? new Date() : existing.publishedAt, closedAt: status === "CLOSED" ? new Date() : null } });
   return NextResponse.json({ job });
 }
 

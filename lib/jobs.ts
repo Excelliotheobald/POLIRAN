@@ -57,7 +57,9 @@ export function getCompanyInitials(company: string): string {
 }
 
 /**
- * Syncs bookmarked job IDs with localStorage across tabs and components.
+ * Bookmarks sync to the signed-in seeker's account when available and fall
+ * back to localStorage for guests, so saved jobs follow the user across
+ * devices once they are logged in.
  */
 export function useJobBookmarks() {
   const rawBookmarks = useSyncExternalStore(
@@ -66,7 +68,7 @@ export function useJobBookmarks() {
     getBookmarksServerSnapshot
   );
 
-  const bookmarkedIds = useMemo(() => {
+  const localIds = useMemo(() => {
     try {
       const parsed = JSON.parse(rawBookmarks);
       return Array.isArray(parsed)
@@ -76,6 +78,34 @@ export function useJobBookmarks() {
       return new Set<string>();
     }
   }, [rawBookmarks]);
+
+  const [serverIds, setServerIds] = useState<Set<string> | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = (signal?: AbortSignal) => {
+      fetch("/api/bookmarks", { cache: "no-store", signal })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = (await res.json()) as { jobIds?: unknown };
+          if (Array.isArray(data.jobIds)) {
+            setServerIds(new Set(data.jobIds.filter((id): id is string => typeof id === "string")));
+          }
+        })
+        .catch(() => {
+          // Guest or offline: localStorage remains the source of truth.
+        });
+    };
+    load(controller.signal);
+    const onChange = () => load();
+    window.addEventListener(BOOKMARK_EVENT, onChange);
+    return () => {
+      controller.abort();
+      window.removeEventListener(BOOKMARK_EVENT, onChange);
+    };
+  }, []);
+
+  const bookmarkedIds = serverIds ?? localIds;
 
   const toggleBookmark = useCallback(
     (job: Job) => {
@@ -93,16 +123,39 @@ export function useJobBookmarks() {
           JSON.stringify(Array.from(next))
         );
         window.dispatchEvent(new Event(BOOKMARK_EVENT));
-        toast(
-          willSave
-            ? `"${job.title}" disimpan di browser ini`
-            : `"${job.title}" dihapus dari simpanan browser`
-        );
       } catch {
         toast.error("Gagal memperbarui simpanan browser.");
+        return;
       }
+
+      if (serverIds) {
+        const previousIds = serverIds;
+        setServerIds(next);
+        fetch("/api/bookmarks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jobId: job.id, saved: willSave }),
+        })
+          .then(async (res) => {
+            if (!res.ok) throw new Error(String(res.status));
+            const data = (await res.json()) as { jobIds?: unknown };
+            if (Array.isArray(data.jobIds)) {
+              setServerIds(new Set(data.jobIds.filter((id): id is string => typeof id === "string")));
+            }
+          })
+          .catch(() => {
+            setServerIds(new Set(previousIds));
+            toast.error("Gagal menyimpan ke akun. Periksa koneksi Anda.");
+          });
+      }
+
+      toast(
+        willSave
+          ? `"${job.title}" disimpan`
+          : `"${job.title}" dihapus dari simpanan`
+      );
     },
-    [bookmarkedIds]
+    [bookmarkedIds, serverIds]
   );
 
   return { bookmarkedIds, toggleBookmark };

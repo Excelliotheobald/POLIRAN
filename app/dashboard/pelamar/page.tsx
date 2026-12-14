@@ -4,6 +4,27 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Briefcase, GraduationCap, User, ShieldCheck, ArrowRight, ExternalLink } from "lucide-react";
+import { useOpenJobs } from "@/lib/jobs";
+import { getVerificationLabel } from "@/lib/profile-options";
+
+type MyApplication = {
+  id: string;
+  status: string;
+  createdAt: string;
+  job: { id: string; title: string; city: string; company: { displayName: string } };
+};
+
+const APPLICATION_STATUS_LABELS: Record<string, string> = {
+  SUBMITTED: "Baru masuk",
+  REVIEWED: "Sudah ditinjau",
+  SHORTLISTED: "Lolos seleksi berkas",
+  INTERVIEW: "Tahap wawancara",
+  ACCEPTED: "Diterima",
+  HIRED: "Sudah bekerja",
+  REJECTED: "Ditolak",
+};
+
+const ACTIVE_APPLICATION_STATUSES = new Set(["SUBMITTED", "REVIEWED", "SHORTLISTED", "INTERVIEW", "ACCEPTED"]);
 
 interface PelamarProfile {
   id: string;
@@ -39,6 +60,8 @@ interface UserData {
 export default function PelamarDashboardPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [applications, setApplications] = useState<MyApplication[] | null>(null);
+  const { status: jobsStatus, jobs: latestJobs, retry: retryJobs } = useOpenJobs(6);
   const router = useRouter();
 
   useEffect(() => {
@@ -47,6 +70,12 @@ export default function PelamarDashboardPage() {
       .then((data) => {
         if (data.user && data.user.role === "JOB_SEEKER") {
           setUser(data.user);
+          fetch("/api/applications", { cache: "no-store" })
+            .then((res) => (res.ok ? res.json() : null))
+            .then((appsData: { applications?: MyApplication[] } | null) => {
+              setApplications(appsData?.applications ?? []);
+            })
+            .catch(() => setApplications([]));
         } else if (data.user) {
           router.replace("/dashboard/perusahaan");
         } else {
@@ -77,17 +106,19 @@ export default function PelamarDashboardPage() {
 
   const profile = user.profile;
 
+  const activeApplications = applications?.filter((app) => ACTIVE_APPLICATION_STATUSES.has(app.status)).length;
+
   const stats = [
-    { label: "Lamaran Aktif", value: "0", icon: Briefcase, color: "text-blue-600 bg-blue-50" },
+    { label: "Lamaran Aktif", value: activeApplications === undefined ? "..." : String(activeApplications), icon: Briefcase, color: "text-blue-600 bg-blue-50" },
     { label: "Pelatihan Diikuti", value: "0", icon: GraduationCap, color: "text-emerald-600 bg-emerald-50" },
     { label: "Profil Kelengkapan", value: profile ? "100%" : "0%", icon: User, color: "text-amber-600 bg-amber-50" },
-    { label: "Status Verifikasi", value: profile?.verificationStatus ?? "Belum", icon: ShieldCheck, color: profile?.verificationStatus === "VERIFIED" ? "text-emerald-600 bg-emerald-50" : "text-amber-600 bg-amber-50" },
+    { label: "Status Verifikasi", value: getVerificationLabel(profile?.verificationStatus), icon: ShieldCheck, color: profile?.verificationStatus === "VERIFIED" ? "text-emerald-600 bg-emerald-50" : "text-amber-600 bg-amber-50" },
   ];
 
   const quickActions = [
-    { label: "Cari Lowongan", href: "/dashboard/pelamar/lowongan", icon: Briefcase, description: "Temukan pekerjaan yang cocok" },
-    { label: "Pelatihan Tersedia", href: "/dashboard/pelamar/pelatihan", icon: GraduationCap, description: "Tingkatkan keterampilan Anda" },
-    { label: "Lengkapi Profil", href: "/lengkapi-profil", icon: User, description: profile ? "Perbarui data profil" : "Lengkapi data profil" },
+    { label: "Cari Lowongan", href: "/lowongan-pekerjaan", icon: Briefcase, description: "Temukan pekerjaan yang cocok" },
+    { label: "Profil Saya", href: "/profil", icon: User, description: "Perbarui data & keahlian Anda" },
+    { label: "Lengkapi Profil", href: "/lengkapi-profil", icon: ShieldCheck, description: profile ? "Perbarui data profil" : "Lengkapi data profil" },
   ];
 
   return (
@@ -120,6 +151,48 @@ export default function PelamarDashboardPage() {
           </div>
         ))}
       </div>
+
+      <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-lg font-bold text-[#132238]">Lamaran Saya</h2>
+          <Link href="/lowongan-pekerjaan" className="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1">
+            Cari lowongan <ExternalLink className="w-3 h-3" />
+          </Link>
+        </div>
+        {applications === null ? (
+          <p className="text-sm text-slate-400">Memuat lamaran...</p>
+        ) : applications.length === 0 ? (
+          <p className="text-sm text-slate-500">
+            Belum ada lamaran yang dikirim. Status lamaran yang Anda kirim akan terpantau di sini.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {applications.slice(0, 5).map((application) => (
+              <li key={application.id} className="flex items-center justify-between gap-3 py-3">
+                <div className="min-w-0">
+                  <Link href={`/lowongan-pekerjaan/${application.job.id}`} className="truncate font-semibold text-slate-800 hover:text-amber-700">
+                    {application.job.title}
+                  </Link>
+                  <p className="truncate text-xs text-slate-500">
+                    {application.job.company.displayName} · {application.job.city}
+                  </p>
+                </div>
+                <span
+                  className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                    application.status === "REJECTED"
+                      ? "bg-red-50 text-red-700"
+                      : application.status === "HIRED" || application.status === "ACCEPTED"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-amber-50 text-amber-800"
+                  }`}
+                >
+                  {APPLICATION_STATUS_LABELS[application.status] ?? application.status}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
@@ -180,7 +253,7 @@ export default function PelamarDashboardPage() {
                       ? "bg-amber-50 text-amber-700"
                       : "bg-red-50 text-red-700"
                   }`}>
-                    {profile.verificationStatus}
+                    {getVerificationLabel(profile.verificationStatus)}
                   </span>
                 </div>
               </div>
@@ -230,28 +303,62 @@ export default function PelamarDashboardPage() {
       <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-[#132238]">Lowongan Terbaru untuk Anda</h2>
-          <Link href="/dashboard/pelamar/lowongan" className="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1">
+          <Link href="/lowongan-pekerjaan" className="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1">
             Lihat semua <ExternalLink className="w-3 h-3" />
           </Link>
         </div>
-        <div className="text-center py-12">
-          <Briefcase className="w-16 h-16 mx-auto text-slate-200" />
-          <p className="mt-4 text-slate-500">Belum ada lowongan yang ditampilkan</p>
-          <p className="mt-1 text-xs text-slate-400">Fitur pencarian lowongan akan segera hadir</p>
-        </div>
+        {jobsStatus === "loading" ? (
+          <div className="flex items-center justify-center py-12" aria-busy="true" aria-label="Memuat lowongan terbaru">
+            <div className="w-8 h-8 border-4 border-amber-500 border-t-transparent rounded-full animate-spin" />
+          </div>
+        ) : jobsStatus === "error" ? (
+          <div className="text-center py-12">
+            <p className="text-slate-500">Lowongan terbaru belum bisa dimuat.</p>
+            <button
+              type="button"
+              onClick={retryJobs}
+              className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-[#132238] px-4 text-xs font-bold text-white transition hover:bg-[#0b172a] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] cursor-pointer"
+            >
+              Coba lagi
+            </button>
+          </div>
+        ) : latestJobs.length === 0 ? (
+          <div className="text-center py-12">
+            <Briefcase className="w-16 h-16 mx-auto text-slate-200" />
+            <p className="mt-4 text-slate-500">Belum ada lowongan yang dibuka</p>
+            <p className="mt-1 text-xs text-slate-400">Lowongan baru dari mitra akan tampil di sini.</p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {latestJobs.map((job) => (
+              <li key={job.id}>
+                <Link href={`/lowongan-pekerjaan/${job.id}`} className="flex items-center justify-between gap-3 py-3 group">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-slate-800 group-hover:text-amber-700">{job.title}</span>
+                    <span className="block truncate text-xs text-slate-500">
+                      {job.company} · {job.location}
+                      {job.deadline ? ` · s.d. ${job.deadline}` : ""}
+                    </span>
+                  </span>
+                  <ArrowRight className="w-4 h-4 shrink-0 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-amber-600" aria-hidden="true" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-bold text-[#132238]">Program Pelatihan Tersedia</h2>
-          <Link href="/dashboard/pelamar/pelatihan" className="text-xs font-semibold text-amber-600 hover:text-amber-700 flex items-center gap-1">
-            Lihat semua <ExternalLink className="w-3 h-3" />
-          </Link>
+          <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800">
+            Segera hadir
+          </span>
         </div>
         <div className="text-center py-12">
           <GraduationCap className="w-16 h-16 mx-auto text-slate-200" />
-          <p className="mt-4 text-slate-500">Belum ada program pelatihan yang ditampilkan</p>
-          <p className="mt-1 text-xs text-slate-400">Fitur pelatihan akan segera hadir</p>
+          <p className="mt-4 text-slate-500">Program pelatihan sedang disiapkan</p>
+          <p className="mt-1 text-xs text-slate-400">Pantau pengumuman POLIRAN untuk jadwal pembukaannya.</p>
         </div>
       </section>
     </div>

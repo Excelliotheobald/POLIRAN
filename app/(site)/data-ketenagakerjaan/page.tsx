@@ -31,6 +31,13 @@ const chartData = {
   seekers: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
 };
 
+type ChartData = { months: string[]; employment: number[]; seekers: number[] };
+type AreaDatum = { name: string; total: string; employed: string; rate: string };
+type IndustryDatum = { icon: string; name: string; rate: number; total: string; color: string };
+
+const INDUSTRY_ICONS = ["precision_manufacturing", "computer", "shield_person", "storefront"];
+const INDUSTRY_COLORS = ["bg-primary", "bg-amber-400", "bg-[#132238]", "bg-slate-400"];
+
 function Icon({ name, className = "", "aria-label": ariaLabel, style }: { name: string; className?: string; "aria-label"?: string; style?: React.CSSProperties }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   const glyphs: Record<string, React.ReactNode> = {
@@ -96,7 +103,7 @@ function Tooltip({ x, y, label, value, unit, color, visible }: { x: number; y: n
   );
 }
 
-function EmploymentChart() {
+function EmploymentChart({ chartData }: { chartData: ChartData }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
@@ -324,7 +331,7 @@ function StatCard({ icon, value, unit, label }: { icon: string; value: string; u
   );
 }
 
-function AreaRow({ area }: { area: (typeof areas)[0] }) {
+function AreaRow({ area }: { area: AreaDatum }) {
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-slate-100 py-2.5 text-xs last:border-b-0">
       <div className="flex items-center gap-3 min-w-0">
@@ -339,7 +346,7 @@ function AreaRow({ area }: { area: (typeof areas)[0] }) {
   );
 }
 
-function IndustryBar({ industry }: { industry: (typeof industries)[0] }) {
+function IndustryBar({ industry }: { industry: IndustryDatum }) {
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
@@ -359,6 +366,53 @@ function IndustryBar({ industry }: { industry: (typeof industries)[0] }) {
 }
 
 export default function DataKetenagakerjaanPage() {
+  const [summaryCards, setSummaryCards] = useState(summary);
+  const [areasData, setAreasData] = useState<AreaDatum[]>(areas);
+  const [industriesData, setIndustriesData] = useState<IndustryDatum[]>(industries);
+  const [chart, setChart] = useState<ChartData>(chartData);
+  const [spotlight, setSpotlight] = useState({ rate: 0, employed: 0, total: 0 });
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/public-stats", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            summary?: { total: number; employed: number; rate: number; avgDays: number };
+            areas?: AreaDatum[];
+            industries?: { name: string; total: string; rate: number }[];
+            chart?: ChartData;
+          } | null,
+        ) => {
+          if (cancelled || !data?.summary) return;
+          const { total, employed, rate, avgDays } = data.summary;
+          setSummaryCards([
+            { icon: "groups", value: String(total), unit: "Jiwa", label: "Total Terdata" },
+            { icon: "work_history", value: String(employed), unit: "Jiwa", label: "Berhasil Bekerja" },
+            { icon: "trending_up", value: `${rate}%`, unit: "", label: "Tingkat Penyerapan" },
+            { icon: "speed", value: String(avgDays), unit: "Hari", label: "Rerata Waktu Salur" },
+          ]);
+          setSpotlight({ rate, employed, total });
+          if (Array.isArray(data.areas)) setAreasData(data.areas);
+          if (Array.isArray(data.industries)) {
+            setIndustriesData(
+              data.industries.map((item, index) => ({
+                ...item,
+                icon: INDUSTRY_ICONS[index % INDUSTRY_ICONS.length],
+                color: INDUSTRY_COLORS[index % INDUSTRY_COLORS.length],
+              })),
+            );
+          }
+          if (data.chart && Array.isArray(data.chart.months)) setChart(data.chart);
+        },
+      )
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#f8fafc] pt-20 text-[#0b1c30]">
       <section className="border-b border-slate-200 bg-[#eef3ff]">
@@ -375,12 +429,12 @@ export default function DataKetenagakerjaanPage() {
             <aside className="relative overflow-hidden bg-[#0b1c30] px-5 pb-5 pt-4 text-white lg:mb-0" aria-label="Sorotan utama">
               <span className="absolute right-4 top-3 text-5xl font-black leading-none text-white/5" aria-hidden="true">01</span>
               <p className="relative text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">Tingkat penyerapan</p>
-              <p className="relative mt-2 text-5xl font-extrabold tracking-tight">0<span className="text-2xl text-amber-300">%</span></p>
-              <p className="relative mt-1 text-xs text-slate-300">0 dari 0 jiwa berhasil bekerja</p>
+              <p className="relative mt-2 text-5xl font-extrabold tracking-tight">{spotlight.rate}<span className="text-2xl text-amber-300">%</span></p>
+              <p className="relative mt-1 text-xs text-slate-300">{spotlight.employed} dari {spotlight.total} jiwa berhasil bekerja</p>
             </aside>
           </div>
           <div className="grid grid-cols-2 border-t border-slate-300/80 bg-white/60 sm:grid-cols-4">
-            {summary.map((item) => (
+            {summaryCards.map((item) => (
               <StatCard key={item.label} icon={item.icon} value={item.value} unit={item.unit} label={item.label} />
             ))}
           </div>
@@ -394,11 +448,11 @@ export default function DataKetenagakerjaanPage() {
               <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                   <h2 id="trend-title" className="text-xl font-bold text-[#0b1c30]">Tren penyerapan tenaga kerja</h2>
-                  <p className="mt-1 text-xs text-slate-500">Persentase kumulatif per bulan · TA 2026</p>
+                  <p className="mt-1 text-xs text-slate-500">Pencari kerja terdata dan lamaran diterima per bulan</p>
                 </div>
-                <span className="text-xs font-semibold text-slate-500">Jan — Okt 2026</span>
+                <span className="text-xs font-semibold text-slate-500">{chart.months[0]} — {chart.months[chart.months.length - 1]}</span>
               </div>
-              <EmploymentChart />
+              <EmploymentChart chartData={chart} />
               <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200 pt-3 text-xs" role="group" aria-label="Legenda grafik">
                 <span className="flex items-center gap-2 font-medium text-[#0b1c30]"><span className="h-1.5 w-5 rounded-full" style={{ background: "#e03822" }} aria-hidden="true" />Penyerapan tenaga kerja</span>
                 <span className="flex items-center gap-2 text-slate-600"><span className="h-1.5 w-5 rounded-full" style={{ background: "#2db88f" }} aria-hidden="true" />Pencari kerja terdata</span>
@@ -442,7 +496,7 @@ export default function DataKetenagakerjaanPage() {
                 <h2 id="area-title" className="flex items-center gap-2 text-lg font-bold text-[#0b1c30]"><Icon name="location_on" className="text-lg text-amber-600" aria-hidden="true" />Sebaran wilayah Polsek</h2>
                 <span className="text-xs text-slate-500">Serapan domisili</span>
               </div>
-              <div>{areas.map((area) => <AreaRow key={area.name} area={area} />)}</div>
+              <div>{areasData.map((area) => <AreaRow key={area.name} area={area} />)}</div>
               <div className="mt-3 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-500"><span>Validasi domisili</span><span className="font-semibold text-[#0b1c30]">100% sesuai KTP</span></div>
             </section>
             <section id="industri" className="scroll-mt-24" aria-labelledby="industry-title">
@@ -450,7 +504,7 @@ export default function DataKetenagakerjaanPage() {
                 <h2 id="industry-title" className="flex items-center gap-2 text-lg font-bold text-[#0b1c30]"><Icon name="domain" className="text-lg text-amber-600" aria-hidden="true" />Sektor industri</h2>
                 <span className="text-xs text-slate-500">0 pekerja</span>
               </div>
-              <div className="space-y-4">{industries.map((industry) => <IndustryBar key={industry.name} industry={industry} />)}</div>
+              <div className="space-y-4">{industriesData.map((industry) => <IndustryBar key={industry.name} industry={industry} />)}</div>
               <div className="mt-4 flex justify-between gap-3 border-t border-slate-200 pt-3 text-xs text-slate-500"><span>Mitra resmi</span><span className="font-bold text-amber-700">0 perusahaan</span></div>
             </section>
           </div>

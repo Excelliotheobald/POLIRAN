@@ -1,25 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Bell, GraduationCap, ShieldCheck, Menu, X } from "lucide-react";
+import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Users, Menu, X } from "lucide-react";
 
 const PELAMAR_NAV = [
   { href: "/dashboard/pelamar", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/pelamar/lowongan", label: "Lowongan Kerja", icon: Briefcase },
-  { href: "/dashboard/pelamar/pelatihan", label: "Pelatihan", icon: GraduationCap },
-  { href: "/dashboard/pelamar/profil", label: "Profil Saya", icon: User },
+  { href: "/lowongan-pekerjaan", label: "Cari Lowongan", icon: Briefcase },
+  { href: "/profil", label: "Profil Saya", icon: User },
 ];
 
 const PERUSAHAAN_NAV = [
   { href: "/dashboard/perusahaan", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/perusahaan/lowongan/buat", label: "Buat Lowongan", icon: Briefcase },
+  { href: "/dashboard/perusahaan/pelamar", label: "Pelamar", icon: Users },
   { href: "/dashboard/perusahaan/profil", label: "Profil Perusahaan", icon: Building2 },
-  { href: "/dashboard/perusahaan/verifikasi", label: "Status Verifikasi", icon: ShieldCheck },
 ];
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -85,7 +84,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <p className="truncate text-[13px] font-bold text-[#142540] sm:hidden">{pageTitle}</p>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <button type="button" aria-label="Notifikasi" className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600"><Bell className="h-4 w-4" /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-rose-500" /></button>
           <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#142540] text-white"><Building2 className="h-4 w-4" /></div><div className="min-w-0"><p className="max-w-[180px] truncate text-[11px] font-semibold">{primaryAccountName || "Pengguna"}</p><p className="max-w-[180px] truncate text-[10px] text-slate-500">{accountSubtitle}</p></div></div>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -154,5 +152,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         </div>
       </main>
     </div>
+  );
+}
+
+export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#f8fafc]">
+          <div className="fixed inset-x-0 top-0 z-50 h-16 border-b border-slate-800 bg-[#0A192F]" />
+        </div>
+      }
+    >
+      <DashboardLayoutShell>{children}</DashboardLayoutShell>
+    </Suspense>
   );
 }

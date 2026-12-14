@@ -320,9 +320,9 @@ export default function RegisterPage() {
                 />
                 <span className="text-[13px] sm:text-xs text-on-surface-variant group-hover:text-on-surface leading-relaxed">
                   Saya menyatakan data yang saya masukkan adalah sah dan benar, serta menyetujui{" "}
-                  <a className="text-xs font-bold text-[#132238] hover:underline">Syarat & Ketentuan</a>{" "}
+                  <Link href="/syarat-ketentuan" className="text-xs font-bold text-[#132238] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] rounded-sm">Syarat & Ketentuan</Link>{" "}
                   dan{" "}
-                  <a className="text-xs font-bold text-[#132238] hover:underline">Kebijakan Privasi</a>.
+                  <Link href="/kebijakan-privasi" className="text-xs font-bold text-[#132238] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] rounded-sm">Kebijakan Privasi</Link>.
                 </span>
               </label>
             </div>

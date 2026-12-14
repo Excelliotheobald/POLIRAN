@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
@@ -103,6 +104,60 @@ const EMPTY_FORM: JobPostingInput = {
   integrityAccepted: false,
 };
 const EMPTY_FORM_JSON = JSON.stringify(EMPTY_FORM);
+
+/** Maps a saved job posting (API row) back into the creation form shape. */
+function jobToForm(job: Record<string, unknown>): JobPostingInput {
+  const text = (value: unknown) => (typeof value === "string" ? value : "");
+  const list = (value: unknown) =>
+    Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+  const amount = (value: unknown) => (typeof value === "number" ? String(value) : "");
+  const rawMode = text(job.salaryMode).toLowerCase();
+  const salaryMode = (["range", "fixed", "negotiable"].includes(rawMode) ? rawMode : "range") as JobPostingInput["salaryMode"];
+  const stages = Array.isArray(job.selectionStages) ? job.selectionStages : [];
+  const deadline = text(job.deadline).slice(0, 10);
+
+  return {
+    title: text(job.title),
+    category: text(job.category),
+    subcategory: text(job.subcategory),
+    quota: typeof job.quota === "number" && job.quota > 0 ? job.quota : 1,
+    employmentType: text(job.employmentType),
+    level: text(job.experienceLevel),
+    workSystem: text(job.workSystem) || "WFO",
+    province: text(job.province),
+    city: text(job.city),
+    address: text(job.address),
+    description: text(job.description),
+    responsibilities: list(job.responsibilities).length > 0 ? list(job.responsibilities) : [""],
+    education: text(job.education),
+    studyField: text(job.studyField),
+    experience: text(job.experience),
+    requiredDocuments: list(job.documents).length > 0 ? list(job.documents) : ["CV / Resume"],
+    skills: list(job.skills),
+    requirements: text(job.mandatoryRequirements),
+    preferredQualifications: text(job.optionalRequirements),
+    benefits: list(job.benefits),
+    extraBenefits: text(job.extraBenefits),
+    salaryMode,
+    minimumSalary: amount(job.minimumSalary),
+    maximumSalary: amount(job.maximumSalary),
+    fixedSalary: amount(job.fixedSalary) || amount(job.minimumSalary),
+    salaryPeriod: text(job.salaryPeriod) || "Per Bulan",
+    deadline,
+    selectionStages:
+      stages.length > 0
+        ? stages.map((stage) => {
+            const item = (stage ?? {}) as Record<string, unknown>;
+            return {
+              title: text(item.title),
+              detail: text(item.detail),
+              days: typeof item.days === "number" ? String(item.days) : text(item.days),
+            };
+          })
+        : DEFAULT_SELECTION_STAGES.map((stage) => ({ ...stage })),
+    integrityAccepted: false,
+  };
+}
 
 const fieldClass =
   "h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-[13px] text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#fbbf24] focus:bg-white focus:ring-2 focus:ring-[#fbbf24]/25";
@@ -339,6 +394,8 @@ function readDraftSnapshot(): string | null {
 }
 
 export default function CreateJobPage() {
+  const params = useParams();
+  const editId = typeof params?.id === "string" ? params.id : null;
   const [step, setStep] = useState<Step>(1);
   const [form, setForm] = useState<JobPostingInput>(EMPTY_FORM);
   const [skillInput, setSkillInput] = useState("");
@@ -348,9 +405,11 @@ export default function CreateJobPage() {
   const [submitting, setSubmitting] = useState(false);
   const [published, setPublished] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
+  const [editLoading, setEditLoading] = useState(editId !== null);
+  const [editError, setEditError] = useState<string | null>(null);
 
   const savedDraft = useSyncExternalStore(subscribeDraft, readDraftSnapshot, () => null);
-  const showDraftBanner = !!savedDraft && savedDraft !== EMPTY_FORM_JSON && JSON.stringify(form) === EMPTY_FORM_JSON;
+  const showDraftBanner = !editId && !!savedDraft && savedDraft !== EMPTY_FORM_JSON && JSON.stringify(form) === EMPTY_FORM_JSON;
 
   useEffect(() => {
     fetch("/api/perusahaan/profil", { cache: "no-store" })
@@ -369,6 +428,34 @@ export default function CreateJobPage() {
       .catch(() => {})
       .finally(() => setCompanyLoading(false));
   }, []);
+
+  useEffect(() => {
+    if (!editId) return;
+    let cancelled = false;
+    fetch("/api/jobs?mine=1", { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json() as Promise<{ jobs?: Record<string, unknown>[] }>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const job = data.jobs?.find((item) => item.id === editId);
+        if (!job) {
+          setEditError("Lowongan tidak ditemukan atau bukan milik perusahaan Anda.");
+          return;
+        }
+        setForm(jobToForm(job));
+      })
+      .catch(() => {
+        if (!cancelled) setEditError("Lowongan belum bisa dimuat. Muat ulang halaman untuk mencoba lagi.");
+      })
+      .finally(() => {
+        if (!cancelled) setEditLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [editId]);
 
   const update = <K extends keyof JobPostingInput>(key: K, value: JobPostingInput[K]) => {
     setForm((current) => ({ ...current, [key]: value }));
@@ -416,23 +503,31 @@ export default function CreateJobPage() {
     if (submitting) return;
     setSubmitting(true);
     try {
-      const res = await fetch("/api/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, integrityAccepted: false, status: "DRAFT", draftId }),
-      });
+      const res = editId
+        ? await fetch(`/api/jobs/${editId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...form, integrityAccepted: false, status: "DRAFT" }),
+          })
+        : await fetch("/api/jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...form, integrityAccepted: false, status: "DRAFT", draftId }),
+          });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         toast.error(data?.error ?? "Draf belum dapat disimpan.");
         return;
       }
 
-      const nextDraftId = typeof data?.job?.id === "string" ? data.job.id : draftId;
-      setDraftId(nextDraftId);
-      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, integrityAccepted: false }));
-      if (nextDraftId) window.sessionStorage.setItem(DRAFT_ID_KEY, nextDraftId);
-      window.dispatchEvent(new Event(DRAFT_EVENT));
-      toast.success("Draf tersimpan.");
+      if (!editId) {
+        const nextDraftId = typeof data?.job?.id === "string" ? data.job.id : draftId;
+        setDraftId(nextDraftId);
+        window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, integrityAccepted: false }));
+        if (nextDraftId) window.sessionStorage.setItem(DRAFT_ID_KEY, nextDraftId);
+        window.dispatchEvent(new Event(DRAFT_EVENT));
+      }
+      toast.success(editId ? "Perubahan draf tersimpan." : "Draf tersimpan.");
     } catch {
       toast.error("Koneksi bermasalah. Draf belum tersimpan.");
     } finally {
@@ -473,11 +568,17 @@ export default function CreateJobPage() {
   const publish = async () => {
     setSubmitting(true);
     try {
-      const res = await fetch("/api/jobs", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, status: "PUBLISHED", draftId }),
-      });
+      const res = editId
+        ? await fetch(`/api/jobs/${editId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...form, status: "PUBLISHED" }),
+          })
+        : await fetch("/api/jobs", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ ...form, status: "PUBLISHED", draftId }),
+          });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setConfirmOpen(false);
@@ -489,7 +590,7 @@ export default function CreateJobPage() {
         toast.error(data?.error ?? "Lowongan belum bisa disimpan.");
         return;
       }
-      clearDraft();
+      if (!editId) clearDraft();
       setConfirmOpen(false);
       setPublished(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -516,12 +617,34 @@ export default function CreateJobPage() {
     </>
   );
 
+  if (editId && editLoading) {
+    return (
+      <div className="flex items-center justify-center py-16" aria-busy="true" aria-label="Memuat lowongan">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (editId && editError) {
+    return (
+      <div className="py-6">
+        <section className="mx-auto max-w-2xl rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-card-float sm:p-10">
+          <h1 className="text-xl font-extrabold text-[#142540]">Lowongan tidak dapat dibuka</h1>
+          <p className="mx-auto mt-2 max-w-md text-[12px] leading-relaxed text-slate-500">{editError}</p>
+          <Link href="/dashboard/perusahaan/lowongan" className={`${primaryButtonClass} mt-6`}>
+            Kembali ke Kelola Lowongan
+          </Link>
+        </section>
+      </div>
+    );
+  }
+
   if (published) {
     return (
       <div className="py-6">
         <section className="mx-auto max-w-2xl rounded-2xl border border-emerald-100 bg-white p-7 text-center shadow-card-float sm:p-10">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><CheckCircle2 className="h-8 w-8" /></div>
-          <h1 className="mt-4 text-xl font-extrabold text-[#142540]">Lowongan Dipublikasikan</h1>
+          <h1 className="mt-4 text-xl font-extrabold text-[#142540]">{editId ? "Perubahan Disimpan" : "Lowongan Dipublikasikan"}</h1>
           <p className="mx-auto mt-2 max-w-md text-[12px] leading-relaxed text-slate-500">
             &ldquo;{form.title}&rdquo; sudah tersimpan dan tampil di halaman Lowongan Pekerjaan sampai {formatDate(form.deadline)}.
           </p>
@@ -566,7 +689,7 @@ export default function CreateJobPage() {
     <div className="text-slate-800">
       <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-[24px] font-extrabold tracking-tight text-[#142540] sm:text-[28px]">Buat Lowongan Baru</h1>
+          <h1 className="text-[24px] font-extrabold tracking-tight text-[#142540] sm:text-[28px]">{editId ? "Edit Lowongan" : "Buat Lowongan Baru"}</h1>
           <p className="mt-1 text-[12px] text-slate-500">{STEP_SUBTITLES[step]}</p>
         </div>
         <div className="inline-flex w-fit items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[10px] font-semibold text-emerald-700">
@@ -900,7 +1023,7 @@ export default function CreateJobPage() {
 
             {stepFooter(
               <button type="button" onClick={() => goToStep(3)} className={backButtonClass}><ArrowLeft className="h-4 w-4" /> Kembali ke Tahap 3</button>,
-              <button type="button" onClick={openPublishConfirmation} className={primaryButtonClass}>Publikasikan Lowongan <Send className="h-4 w-4 text-[#fbbf24]" /></button>,
+              <button type="button" onClick={openPublishConfirmation} className={primaryButtonClass}>{editId ? "Simpan Perubahan" : "Publikasikan Lowongan"} <Send className="h-4 w-4 text-[#fbbf24]" /></button>,
             )}
           </div>
 
@@ -918,7 +1041,7 @@ export default function CreateJobPage() {
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><Send className="h-5 w-5" /></div>
               <button type="button" onClick={() => setConfirmOpen(false)} disabled={submitting} aria-label="Tutup dialog" className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"><X className="h-4 w-4" /></button>
             </div>
-            <h2 id="publish-title" className="mt-4 text-[16px] font-extrabold text-[#142540]">Publikasikan Lowongan?</h2>
+            <h2 id="publish-title" className="mt-4 text-[16px] font-extrabold text-[#142540]">{editId ? "Simpan Perubahan?" : "Publikasikan Lowongan?"}</h2>
             <p className="mt-2 text-[11px] leading-relaxed text-slate-500">Lowongan &ldquo;{form.title}&rdquo; di {companyName} akan langsung tampil di halaman Lowongan Pekerjaan.</p>
             <div className="mt-4 space-y-2 rounded-xl bg-slate-50 p-3 text-[10px] text-slate-600">
               <p className="flex justify-between gap-4"><span>Batas pendaftaran</span><strong className="text-slate-800">{form.deadline ? formatDate(form.deadline) : "Belum ditentukan"}</strong></p>
@@ -927,7 +1050,7 @@ export default function CreateJobPage() {
             </div>
             <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button type="button" onClick={() => setConfirmOpen(false)} disabled={submitting} className="rounded-xl border border-slate-200 px-4 py-2.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50">Batal &amp; Cek Kembali</button>
-              <button type="button" onClick={publish} disabled={submitting} className={primaryButtonClass}>{submitting ? "Menyimpan..." : "Ya, Publikasikan"} <Send className="h-3.5 w-3.5 text-[#fbbf24]" /></button>
+              <button type="button" onClick={publish} disabled={submitting} className={primaryButtonClass}>{submitting ? "Menyimpan..." : editId ? "Ya, Simpan" : "Ya, Publikasikan"} <Send className="h-3.5 w-3.5 text-[#fbbf24]" /></button>
             </div>
           </section>
         </div>

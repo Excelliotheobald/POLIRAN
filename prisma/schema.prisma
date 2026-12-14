@@ -27,6 +27,16 @@ enum JobStatus {
   EXPIRED
 }
 
+enum ApplicationStatus {
+  SUBMITTED
+  REVIEWED
+  SHORTLISTED
+  INTERVIEW
+  ACCEPTED
+  HIRED
+  REJECTED
+}
+
 model User {
   id           String  @id @default(cuid())
   name         String
@@ -44,6 +54,10 @@ model User {
   // Relasi profil pelamar
   jobSeekerProfile JobSeekerProfile?
   companyProfile   CompanyProfile?
+
+  // Relasi lamaran & simpanan pelamar
+  applications JobApplication[]
+  savedJobs    SavedJob[]
 
   // Relasi session
   sessions Session[]
@@ -127,9 +141,44 @@ model JobVacancy {
 
   company CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
+  applications JobApplication[]
+  savedBy      SavedJob[]
+
   @@index([companyId, status])
   @@index([status, deadline])
   @@map("job_vacancies")
+}
+
+model JobApplication {
+  id          String            @id @default(cuid())
+  jobId       String
+  applicantId String
+  status      ApplicationStatus @default(SUBMITTED)
+  coverNote   String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  job       JobVacancy @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  applicant User       @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, applicantId])
+  @@index([applicantId, status])
+  @@index([jobId, status])
+  @@map("job_applications")
+}
+
+model SavedJob {
+  id        String   @id @default(cuid())
+  userId    String
+  jobId     String
+  createdAt DateTime @default(now())
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  job  JobVacancy @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, jobId])
+  @@index([userId])
+  @@map("saved_jobs")
 }
 
 model Session {

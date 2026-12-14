@@ -24,7 +24,7 @@ const ROLE_OPTIONS = [
     title: "Pelamar Kerja",
     subtitle: "Pencari Kerja & Peserta Pelatihan",
     description:
-      "Akses lowongan pekerjaan terverifikasi, pelatihan kejuruan, dan sertifikasi resmi Polri.",
+      "Akses lowongan pekerjaan dan pantau status lamaran Anda di POLIRAN.",
     ctaText: "Masuk sebagai Pelamar",
   },
   {

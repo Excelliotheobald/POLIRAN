@@ -13,13 +13,6 @@ enum UserRole {
   COMPANY
 }
 
-enum VerificationStatus {
-  PENDING
-  VERIFIED
-  NEEDS_REVISION
-  REJECTED
-}
-
 enum JobStatus {
   DRAFT
   PUBLISHED
@@ -247,11 +240,6 @@ model JobSeekerProfile {
   employmentStatus String?
   jobSeekingStatus String?
 
-  // Verifikasi
-  verificationStatus VerificationStatus @default(PENDING)
-  verificationNote   String?
-  verifiedAt         DateTime?
-
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -260,7 +248,6 @@ model JobSeekerProfile {
   experiences WorkExperience[]
   documents   JobSeekerDocument[]
 
-  @@index([verificationStatus])
   @@map("job_seeker_profiles")
 }
 

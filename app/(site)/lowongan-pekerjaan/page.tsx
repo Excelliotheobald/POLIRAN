@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import {
   ArrowRight,
@@ -299,6 +300,24 @@ function MobileFilterSheet({
   );
 }
 
+function subscribeSavedParam(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("popstate", callback);
+  return () => window.removeEventListener("popstate", callback);
+}
+
+function getSavedSnapshot() {
+  try {
+    return new URLSearchParams(window.location.search).get("saved") === "1" ? "1" : "0";
+  } catch {
+    return "0";
+  }
+}
+
+function getSavedServerSnapshot() {
+  return "0";
+}
+
 export default function LowonganPekerjaanPage() {
   const [query, setQuery] = useState("");
   const [employment, setEmployment] = useState<EmploymentFilter>("Semua");
@@ -307,7 +326,10 @@ export default function LowonganPekerjaanPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetFocus, setSheetFocus] = useState<FilterSection>("all");
   const [showFloatingFilter, setShowFloatingFilter] = useState(false);
-  const [savedOnly, setSavedOnly] = useState(false);
+  const [savedOnlyOverride, setSavedOnlyOverride] = useState<boolean | null>(null);
+  const savedParam = useSyncExternalStore(subscribeSavedParam, getSavedSnapshot, getSavedServerSnapshot);
+  const savedOnly = savedOnlyOverride ?? savedParam === "1";
+  const setSavedOnly = (value: boolean) => setSavedOnlyOverride(value);
 
   const router = useRouter();
   const access = useViewerAccess();

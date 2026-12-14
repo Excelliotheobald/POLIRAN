@@ -162,17 +162,6 @@ export async function PATCH(request: Request) {
     const nextJobSeekingStatus =
       body.jobSeekingStatus !== undefined ? nullableText(body.jobSeekingStatus) : profile.jobSeekingStatus;
 
-    const identityChanged =
-      nextName !== user.name ||
-      nextNik !== (profile.nik ?? "") ||
-      nextProvinsi !== profile.provinsi ||
-      nextKota !== profile.kota ||
-      nextDistrict !== profile.district ||
-      nextVillage !== profile.village ||
-      nextRt !== profile.rt ||
-      nextRw !== profile.rw ||
-      nextAddress !== profile.address;
-
     const userData: Prisma.UserUpdateInput = {};
     if (nextName !== user.name) userData.name = nextName;
     if (nextEmail !== user.email) userData.email = nextEmail;
@@ -195,12 +184,6 @@ export async function PATCH(request: Request) {
     if (body.employmentStatus !== undefined) profileData.employmentStatus = nextEmploymentStatus;
     if (body.jobSeekingStatus !== undefined) profileData.jobSeekingStatus = nextJobSeekingStatus;
 
-    if (identityChanged) {
-      profileData.verificationStatus = "PENDING";
-      profileData.verifiedAt = null;
-      profileData.verificationNote = null;
-    }
-
     if (Object.keys(userData).length === 0 && Object.keys(profileData).length === 0) {
       return badRequest("Tidak ada perubahan yang perlu disimpan.");
     }
@@ -222,10 +205,7 @@ export async function PATCH(request: Request) {
     });
 
     return NextResponse.json({
-      message: identityChanged
-        ? "Profil berhasil diperbarui. Data identitas akan ditinjau ulang."
-        : "Profil berhasil diperbarui.",
-      verificationStatus: identityChanged ? "PENDING" : profile.verificationStatus,
+      message: "Profil berhasil diperbarui.",
     });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {

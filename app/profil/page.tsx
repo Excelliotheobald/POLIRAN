@@ -19,7 +19,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import PoliranStrip from "@/components/PoliranStrip";
-import { getInterestLabel } from "@/lib/profile-options";
+import { INTEREST_OPTIONS } from "@/lib/profile-options";
+import InterestPicker, { InterestChip } from "@/components/InterestPicker";
 
 interface PelamarProfile {
   id: string;
@@ -38,7 +39,6 @@ interface PelamarProfile {
   desiredWorkField: string | null;
   employmentStatus: string | null;
   jobSeekingStatus: string | null;
-  verificationStatus: string;
 }
 
 interface UserData {
@@ -292,7 +292,9 @@ export default function ProfilPelamarPage() {
     return Array.isArray(value) ? value : profile?.[key] ?? [];
   };
 
-  const displayInterest = (interest: string) => /^\d+$/.test(interest) ? getInterestLabel(interest) : interest;
+  const interestIds = getArrayValue("interests").filter((id) =>
+    INTEREST_OPTIONS.some((option) => option.id === id),
+  );
 
   const initials = user.name
     .split(" ")
@@ -557,12 +559,16 @@ export default function ProfilPelamarPage() {
 
                           <div>
                             <h4 className="font-semibold text-slate-900 text-xs leading-none mb-3 tracking-wide uppercase">Minat Pekerjaan</h4>
-                            {editing && <input aria-label="Minat pekerjaan, pisahkan dengan koma" value={getArrayValue("interests").map(displayInterest).join(", ")} onChange={(e) => handleEdit("interests", e.target.value.split(",").map((item) => item.trim()).filter(Boolean))} placeholder="Contoh: Teknologi & IT" className="mb-3 w-full min-h-11 rounded-lg border border-slate-300 px-3 text-sm focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-100" />}
+                            {editing && (
+                              <div className="mb-3">
+                                <InterestPicker selected={interestIds} onChange={(ids) => handleEdit("interests", ids)} />
+                              </div>
+                            )}
                             {(getArrayValue("interests").length ?? 0) > 0 ? (
                               <div className="flex flex-wrap gap-1.5">
                                 {getArrayValue("interests").map((interest: string, i: number) => (
-                                  <span key={`${interest}-${i}`} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-slate-50 text-slate-700 text-xs font-medium">
-                                    {displayInterest(interest)}
+                                  <span key={`${interest}-${i}`} className="inline-flex items-center gap-1">
+                                    <InterestChip id={interest} />
                                     {editing && (
                                       <button
                                         type="button"
@@ -586,33 +592,6 @@ export default function ProfilPelamarPage() {
                       </div>
                     </div>
                   </div>
-                {profile?.verificationStatus === "NEEDS_REVISION" && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-md p-3">
-                    <div className="flex items-start gap-2">
-                      <AlertCircle className="w-3 h-3 text-blue-600 mt-0.5 flex-shrink-0" />
-                      <div>
-                        <p className="font-semibold text-blue-800 text-[11px] leading-none">Profil Perlu Revisi</p>
-                        <p className="mt-0.5 text-[10px] text-blue-700 leading-relaxed">
-                          Tim verifikasi meminta perbaikan data. Perbarui lalu ajukan ulang.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {profile?.verificationStatus === "REJECTED" && (
-                  <div className="bg-red-50 border border-red-200 rounded-md p-3">
-                    <div className="flex items-start gap-2">
-                      <X className="w-3 h-3 text-red-600 mt-0.5 flex-shrink-0" />
-                      <div>
-                        <p className="font-semibold text-red-800 text-[11px] leading-none">Verifikasi Ditolak</p>
-                        <p className="mt-0.5 text-[10px] text-red-700 leading-relaxed">
-                          Pengajuan ditolak. Hubungi tim POLIRAN atau perbaiki data.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
           </div>

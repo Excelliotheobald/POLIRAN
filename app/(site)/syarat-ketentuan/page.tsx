@@ -16,7 +16,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Profil pelamar",
     body: [
-      "Data profil seperti NIK, domisili, pendidikan, keahlian, dan minat pekerjaan digunakan untuk pencocokan dengan lowongan serta keperluan verifikasi program.",
+      "Data profil seperti NIK, domisili, pendidikan, keahlian, dan minat pekerjaan digunakan untuk pencocokan dengan lowongan.",
       "POLIRAN dapat menandai atau menonaktifkan akun yang terbukti menggunakan data palsu.",
     ],
   },

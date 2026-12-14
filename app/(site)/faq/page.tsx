@@ -17,7 +17,7 @@ const FAQ_DATA: FAQItem[] = [
     id: "akun-1",
     category: "akun",
     question: "Bagaimana cara membuat akun POLIRAN?",
-    answer: "Klik tombol Daftar di halaman utama, pilih kategori Pelamar Kerja, lalu isi formulir pendaftaran dengan data diri lengkap. Verifikasi akun melalui OTP yang dikirim ke nomor WhatsApp atau email.",
+    answer: "Klik tombol Daftar di halaman utama, pilih kategori Pelamar Kerja, lalu isi formulir pendaftaran dengan data diri lengkap. Setelah itu lengkapi profil (NIK dan domisili) sebelum melamar.",
   },
   {
     id: "akun-2",
@@ -29,7 +29,7 @@ const FAQ_DATA: FAQItem[] = [
     id: "akun-3",
     category: "akun",
     question: "Bagaimana cara mengubah data profil?",
-    answer: "Masuk ke akun, buka menu Profil, klik tombol Edit pada bagian yang ingin diubah, lalu simpan perubahan. Data tertentu seperti NIK memerlukan verifikasi ulang.",
+    answer: "Masuk ke akun, buka menu Profil, klik tombol Edit pada bagian yang ingin diubah, lalu simpan perubahan.",
   },
   {
     id: "akun-4",
@@ -41,7 +41,7 @@ const FAQ_DATA: FAQItem[] = [
     id: "akun-5",
     category: "akun",
     question: "Bisakah saya memiliki lebih dari satu akun?",
-    answer: "Tidak. Setiap warga hanya diperbolehkan memiliki satu akun POLIRAN yang terverifikasi dengan NIK dan nomor telepon unik.",
+    answer: "Tidak. Setiap warga hanya diperbolehkan memiliki satu akun POLIRAN dengan NIK dan nomor telepon unik.",
   },
   {
     id: "lowongan-1",
@@ -52,8 +52,8 @@ const FAQ_DATA: FAQItem[] = [
   {
     id: "lowongan-2",
     category: "lowongan",
-    question: "Apakah lowongan di POLIRAN sudah diverifikasi?",
-    answer: "Ya. Semua lowongan berasal dari perusahaan mitra resmi yang telah diverifikasi oleh tim POLIRAN dan memiliki kontrak kerja yang sah sesuai ketentuan ketenagakerjaan.",
+    question: "Dari mana lowongan di POLIRAN berasal?",
+    answer: "Lowongan berasal dari perusahaan mitra yang terdaftar di POLIRAN dan telah melengkapi profil perusahaannya. Periksa detail perusahaan pada halaman lowongan sebelum melamar.",
   },
   {
     id: "lowongan-3",
@@ -107,19 +107,19 @@ const FAQ_DATA: FAQItem[] = [
     id: "perusahaan-1",
     category: "perusahaan",
     question: "Bagaimana cara mendaftarkan perusahaan sebagai mitra POLIRAN?",
-    answer: "Pilih Daftar > Perusahaan Mitra, isi formulir pendaftaran dengan data lengkap badan usaha (Akta Pendirian, NPWP, NIB, SIUP), lalu submit untuk verifikasi tim POLIRAN.",
+    answer: "Pilih Daftar > Perusahaan Mitra, isi formulir pendaftaran dengan data lengkap badan usaha, lalu lengkapi profil perusahaan untuk mulai menerbitkan lowongan.",
   },
   {
     id: "perusahaan-2",
     category: "perusahaan",
-    question: "Dokumen apa yang diperlukan untuk verifikasi perusahaan?",
-    answer: "Verifikasi mitra belum dibuka. Pada tahap verifikasi yang sedang disiapkan, dokumen yang akan diminta meliputi Akta Pendirian, NPWP, NIB/Izin Usaha, dan KTP pengurus. Saat ini perusahaan dapat langsung melengkapi profil dan menerbitkan lowongan.",
+    question: "Data apa saja yang perlu dilengkapi perusahaan?",
+    answer: "Nama resmi dan nama tampilan perusahaan, sektor industri, kota, provinsi, dan alamat lengkap. Data ini menjadi syarat untuk menerbitkan lowongan dan tampil pada halaman detail lowongan.",
   },
   {
     id: "perusahaan-3",
     category: "perusahaan",
-    question: "Berapa lama proses verifikasi perusahaan?",
-    answer: "Verifikasi mitra belum dibuka, jadi belum ada durasi proses yang berlaku. Perusahaan tetap dapat melengkapi profil dan menerbitkan lowongan sekarang; alur verifikasi akan diumumkan setelah siap.",
+    question: "Kapan lowongan saya dapat diterbitkan?",
+    answer: "Setelah profil perusahaan lengkap (identitas dan lokasi), lowongan dapat langsung diterbitkan dari dashboard mitra dan akan tampil di halaman Lowongan Pekerjaan.",
   },
   {
     id: "perusahaan-4",

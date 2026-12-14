@@ -10,6 +10,7 @@ import {
   Plus,
   Search,
   ChevronDown,
+  UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import CompanyProfileIncompleteBanner from "@/components/CompanyProfileIncompleteBanner";
@@ -42,13 +43,17 @@ export default function KelolaLowonganClient() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "most-applicants" | "most-views">("newest");
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const companyAccess = useCompanyProfileAccess();
   const canManageJobs = companyAccess.canManageJobs;
 
   useEffect(() => {
     fetch("/api/jobs?mine=1", { cache: "no-store" })
       .then((response) => response.json())
-      .then((data: { jobs?: JobVacancy[] }) => setJobs(data.jobs ?? []))
+      .then((data: { jobs?: JobVacancy[] }) => {
+        setNowMs(Date.now());
+        setJobs(data.jobs ?? []);
+      })
       .catch(() => setJobs([]));
   }, []);
 
@@ -98,15 +103,23 @@ export default function KelolaLowonganClient() {
     }
   };
 
+  const statusTabs = [
+    { value: "all", label: "Semua", count: jobs.length },
+    { value: "PUBLISHED", label: "Aktif", count: jobs.filter((job) => job.status === "PUBLISHED").length },
+    { value: "DRAFT", label: "Draf", count: jobs.filter((job) => job.status === "DRAFT").length },
+    { value: "CLOSED", label: "Ditutup", count: jobs.filter((job) => job.status === "CLOSED").length },
+    { value: "EXPIRED", label: "Kedaluwarsa", count: jobs.filter((job) => job.status === "EXPIRED").length },
+  ];
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#142540]">
-            Kelola Lowongan
+            Lowongan Saya
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Lihat, edit, dan kelola lowongan kerja perusahaan Anda
+            Lihat, edit, dan kelola semua lowongan yang sudah Anda buat
           </p>
         </div>
         {canManageJobs ? (
@@ -144,17 +157,6 @@ export default function KelolaLowonganClient() {
             />
           </div>
           <div className="flex flex-col sm:flex-row gap-3">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 sm:w-40 px-4 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm text-slate-800 outline-none transition focus:border-[#fbbf24] focus:bg-white focus:ring-2 focus:ring-[#fbbf24]/25 appearance-none"
-            >
-              <option value="all">Semua Status</option>
-              <option value="PUBLISHED">Dipublikasikan</option>
-              <option value="DRAFT">Draf</option>
-              <option value="CLOSED">Ditutup</option>
-              <option value="EXPIRED">Kedaluwarsa</option>
-            </select>
             <div className="relative">
               <select
                 value={sortBy}
@@ -169,6 +171,30 @@ export default function KelolaLowonganClient() {
               <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
             </div>
           </div>
+        </div>
+
+        <div className="mb-5 flex flex-wrap gap-2" aria-label="Saring berdasarkan status">
+          {statusTabs.map((tab) => {
+            const active = statusFilter === tab.value;
+            return (
+              <button
+                key={tab.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setStatusFilter(tab.value)}
+                className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3.5 text-xs font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#142540] ${
+                  active
+                    ? "bg-[#142540] text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {tab.label}
+                <span className={`rounded-full px-1.5 py-0.5 text-[10px] ${active ? "bg-white/20 text-white" : "bg-white text-slate-500"}`}>
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
         {filteredJobs.length === 0 ? (
@@ -197,6 +223,10 @@ export default function KelolaLowonganClient() {
             {filteredJobs.map((job) => {
               const statusConfig = STATUS_CONFIG[job.status];
               const StatusIcon = statusConfig.icon;
+              const daysUntilDeadline =
+                job.expiresAt && nowMs !== null
+                  ? Math.ceil((new Date(job.expiresAt).getTime() - nowMs) / 86_400_000)
+                  : null;
               return (
                 <div
                   key={job.id}
@@ -244,9 +274,20 @@ export default function KelolaLowonganClient() {
                             </span>
                           )}
                           {job.expiresAt && (
-                            <span className="flex items-center gap-1 text-amber-600">
+                            <span
+                              className={`flex items-center gap-1 ${
+                                daysUntilDeadline !== null && daysUntilDeadline < 0
+                                  ? "font-semibold text-red-600"
+                                  : daysUntilDeadline !== null && daysUntilDeadline <= 7
+                                    ? "font-semibold text-amber-700"
+                                    : ""
+                              }`}
+                            >
                               <Briefcase className="h-3 w-3" />
                               Berakhir: {formatDate(job.expiresAt)}
+                              {daysUntilDeadline !== null && daysUntilDeadline >= 0 && daysUntilDeadline <= 7
+                                ? ` (${daysUntilDeadline === 0 ? "hari ini" : `${daysUntilDeadline} hari lagi`})`
+                                : ""}
                             </span>
                           )}
                         </div>
@@ -257,10 +298,15 @@ export default function KelolaLowonganClient() {
                             <Eye className="h-4 w-4" />
                             <span>{job.viewsCount.toLocaleString()}</span>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <Briefcase className="h-4 w-4" />
+                          <Link
+                            href={`/dashboard/perusahaan/pelamar?jobId=${job.id}`}
+                            title="Lihat pelamar untuk lowongan ini"
+                            className="inline-flex min-h-9 items-center gap-1 rounded-lg px-1.5 font-semibold text-slate-600 transition hover:bg-amber-50 hover:text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                          >
+                            <UsersRound className="h-4 w-4" aria-hidden="true" />
                             <span>{job.applicantsCount.toLocaleString()}</span>
-                          </div>
+                            <span className="sr-only">pelamar untuk {job.title}</span>
+                          </Link>
                         </div>
                         <div className="flex items-center gap-2">
                           {canManageJobs ? (

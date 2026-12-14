@@ -42,7 +42,7 @@ const ROLE_OPTIONS = [
     title: "Perusahaan Mitra",
     subtitle: "Penyedia Kerja & Rekanan",
     description:
-      "Publikasikan lowongan kerja, verifikasi kompetensi calon tenaga kerja, dan kelola seleksi kandidat.",
+      "Publikasikan lowongan kerja dan kelola seleksi kandidat.",
     ctaText: "Masuk sebagai Mitra",
   },
 ] as const;

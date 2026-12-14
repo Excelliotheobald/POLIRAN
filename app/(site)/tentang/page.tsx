@@ -143,7 +143,7 @@ export default function TentangKami() {
                 <span className="text-slate-400">Terdata Sistem SIPP</span>
                 <span className="text-amber-400 font-medium inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  Terverifikasi
+                  Terdaftar
                 </span>
               </div>
             </div>
@@ -208,13 +208,13 @@ export default function TentangKami() {
               </div>
             </div>
 
-            {/* Kartu 3: Kemitraan Terverifikasi (Tengah Bawah) */}
+            {/* Kartu 3: Kemitraan Terdaftar (Tengah Bawah) */}
             <div className="lg:col-span-6 rounded-2xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:border-slate-300/90 hover:shadow-[0_8px_24px_-12px_rgba(15,23,42,0.1)] transition-all duration-300 flex flex-col justify-between">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
                     <BadgeCheck className="w-3.5 h-3.5 text-amber-700" />
-                    Kemitraan Terverifikasi
+                    Kemitraan Terdaftar
                   </span>
                   <h3 className="text-lg font-semibold text-slate-900 tracking-tight mt-2">
                     Sinergi 185+ Perusahaan Rekanan &amp; BUMN
@@ -360,7 +360,7 @@ export default function TentangKami() {
                 Siap Terhubung dengan Ekosistem POLIRAN?
               </h3>
               <p className="text-sm text-slate-600 mt-1 leading-relaxed">
-                Telusuri lowongan terverifikasi atau pantau transparansi data penyerapan tenaga kerja secara langsung.
+                Telusuri lowongan dari perusahaan mitra atau pantau data penyerapan tenaga kerja secara langsung.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">

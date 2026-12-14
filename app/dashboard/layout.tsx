@@ -3,17 +3,18 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Users, Menu, X } from "lucide-react";
+import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Users, Menu, X, Bookmark, ExternalLink, FileText } from "lucide-react";
 
 const PELAMAR_NAV = [
-  { href: "/dashboard/pelamar", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/lowongan-pekerjaan", label: "Cari Lowongan", icon: Briefcase },
+  { href: "/dashboard/pelamar", label: "Dashboard Saya", icon: LayoutDashboard },
+  { href: "/dashboard/pelamar/lamaran", label: "Lamaran Saya", icon: FileText },
+  { href: "/dashboard/pelamar#tersimpan", label: "Tersimpan", icon: Bookmark },
   { href: "/profil", label: "Profil Saya", icon: User },
 ];
 
 const PERUSAHAAN_NAV = [
   { href: "/dashboard/perusahaan", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/dashboard/perusahaan/lowongan/buat", label: "Buat Lowongan", icon: Briefcase },
+  { href: "/dashboard/perusahaan/lowongan", label: "Lowongan Saya", icon: Briefcase },
   { href: "/dashboard/perusahaan/pelamar", label: "Pelamar", icon: Users },
   { href: "/dashboard/perusahaan/profil", label: "Profil Perusahaan", icon: Building2 },
 ];
@@ -24,6 +25,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [user, setUser] = useState<{ name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null } | null>(null);
   const [loading, setLoading] = useState(true);
+  const [newApplicantCount, setNewApplicantCount] = useState(0);
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -45,6 +47,16 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       .catch(() => router.replace("/login"))
       .finally(() => setLoading(false));
   }, [pathname, router]);
+
+  useEffect(() => {
+    if (user?.role !== "COMPANY") return;
+    fetch("/api/company/applications?status=SUBMITTED", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { total?: number } | null) => {
+        if (typeof data?.total === "number") setNewApplicantCount(data.total);
+      })
+      .catch(() => {});
+  }, [user?.role, pathname]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
@@ -108,7 +120,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
           {/* Match Lowongan Buat sidebar */}
           <div className="flex h-[76px] items-center gap-3 border-b border-slate-100 px-5">
             <img src="/polri.png" alt="Lambang Polri" className="h-10 w-10 object-contain" />
-            <div className="min-w-0"><p className="text-sm font-extrabold tracking-[0.16em] text-[#142540]">POLIRAN</p><p className="text-[10px] text-slate-500">Dashboard Perusahaan</p></div>
+            <div className="min-w-0"><p className="text-sm font-extrabold tracking-[0.16em] text-[#142540]">POLIRAN</p><p className="text-[10px] text-slate-500">{isPerusahaan ? "Dashboard Perusahaan" : "Dashboard Pelamar"}</p></div>
           </div>
           <nav className="flex-1 space-y-1 px-3 py-5" aria-label="Navigasi perusahaan">
             <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-400">Menu utama</p>
@@ -127,6 +139,11 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
                 >
                   <link.icon className={`h-4 w-4 ${isActive ? "text-[#fbbf24]" : ""}`} aria-hidden="true" />
                   <span>{link.label}</span>
+                  {link.href === "/dashboard/perusahaan/pelamar" && newApplicantCount > 0 ? (
+                    <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white" aria-label={`${newApplicantCount} pelamar baru`}>
+                      {newApplicantCount}
+                    </span>
+                  ) : null}
                 </Link>
               );
             })}
@@ -134,7 +151,14 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   
 
 
-          <div className="border-t border-slate-200 p-3">
+          <div className="space-y-1 border-t border-slate-200 p-3">
+            <Link
+              href="/lowongan-pekerjaan"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-[12px] font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-[#142540] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#142540]"
+            >
+              <ExternalLink className="w-4 h-4" aria-hidden="true" />
+              <span>Lihat di situs publik</span>
+            </Link>
             <button
               onClick={handleLogout}
               className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-[12px] font-semibold text-slate-500 transition hover:bg-slate-50 hover:text-[#142540]"

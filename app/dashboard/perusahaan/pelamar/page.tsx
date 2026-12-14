@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Mail, MapPin, Phone, Search, UsersRound } from "lucide-react";
 import CompanyProfileIncompleteBanner from "@/components/CompanyProfileIncompleteBanner";
@@ -76,8 +77,10 @@ function initials(name: string) {
   return `${words[0][0]}${words[1]?.[0] ?? ""}`.toUpperCase();
 }
 
-export default function CompanyApplicantsPage() {
+function CompanyApplicantsPageInner() {
   const companyAccess = useCompanyProfileAccess();
+  const searchParams = useSearchParams();
+  const [jobFilter, setJobFilter] = useState(() => searchParams.get("jobId") ?? "all");
   const [applications, setApplications] = useState<Application[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -109,6 +112,7 @@ export default function CompanyApplicantsPage() {
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase();
     return applications.filter((app) => {
+      if (jobFilter !== "all" && app.job.id !== jobFilter) return false;
       if (statusFilter !== "all" && app.status !== statusFilter) return false;
       if (!query) return true;
       return (
@@ -117,7 +121,7 @@ export default function CompanyApplicantsPage() {
         app.applicant.email.toLowerCase().includes(query)
       );
     });
-  }, [applications, search, statusFilter]);
+  }, [applications, search, statusFilter, jobFilter]);
 
   const updateStatus = async (application: Application, status: ApplicationStatus) => {
     if (status === application.status || updatingId) return;
@@ -146,6 +150,9 @@ export default function CompanyApplicantsPage() {
       setUpdatingId(null);
     }
   };
+
+  const filteredJobTitle =
+    jobFilter === "all" ? null : (applications.find((app) => app.job.id === jobFilter)?.job.title ?? null);
 
   return (
     <div className="space-y-5">
@@ -196,6 +203,21 @@ export default function CompanyApplicantsPage() {
           </select>
         </div>
       </div>
+
+      {filteredJobTitle ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+          <span>
+            Menampilkan pelamar untuk <span className="font-bold text-[#142540]">{filteredJobTitle}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setJobFilter("all")}
+            className="inline-flex min-h-8 items-center rounded-full bg-slate-100 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#142540]"
+          >
+            Hapus saringan lowongan
+          </button>
+        </div>
+      ) : null}
 
       {loading ? (
         <div className="flex items-center justify-center py-16" aria-busy="true" aria-label="Memuat pelamar">
@@ -305,5 +327,19 @@ export default function CompanyApplicantsPage() {
         </ul>
       )}
     </div>
+  );
+}
+
+export default function CompanyApplicantsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center py-16" aria-busy="true" aria-label="Memuat pelamar">
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
+        </div>
+      }
+    >
+      <CompanyApplicantsPageInner />
+    </Suspense>
   );
 }

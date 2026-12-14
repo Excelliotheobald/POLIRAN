@@ -89,7 +89,31 @@ export function useJobBookmarks() {
           if (!res.ok) return;
           const data = (await res.json()) as { jobIds?: unknown };
           if (Array.isArray(data.jobIds)) {
-            setServerIds(new Set(data.jobIds.filter((id): id is string => typeof id === "string")));
+            const serverSet = new Set(
+              data.jobIds.filter((id): id is string => typeof id === "string"),
+            );
+            // Legacy saves made before server sync live only in localStorage.
+            // Merge them in and migrate anything the server does not have yet,
+            // instead of letting an empty server list wipe them out.
+            let localSet = new Set<string>();
+            try {
+              const parsed = JSON.parse(getBookmarksSnapshot());
+              if (Array.isArray(parsed)) {
+                localSet = new Set(parsed.filter((id): id is string => typeof id === "string"));
+              }
+            } catch {
+              localSet = new Set<string>();
+            }
+            setServerIds(new Set([...serverSet, ...localSet]));
+            for (const id of localSet) {
+              if (!serverSet.has(id)) {
+                fetch("/api/bookmarks", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ jobId: id, saved: true }),
+                }).catch(() => {});
+              }
+            }
           }
         })
         .catch(() => {
@@ -105,7 +129,10 @@ export function useJobBookmarks() {
     };
   }, []);
 
-  const bookmarkedIds = serverIds ?? localIds;
+  const bookmarkedIds = useMemo(
+    () => (serverIds ? new Set([...serverIds, ...localIds]) : localIds),
+    [serverIds, localIds],
+  );
 
   const toggleBookmark = useCallback(
     (job: Job) => {

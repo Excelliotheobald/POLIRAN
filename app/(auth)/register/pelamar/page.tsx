@@ -188,7 +188,7 @@ export default function RegisterPage() {
                   />
                 </div>
                 <p className="hidden sm:block mt-1 text-xs text-on-surface-variant">
-                  Untuk verifikasi OTP dan notifikasi lowongan.
+                  Dipakai sebagai kontak akun Anda.
                 </p>
               </div>
               {/* Field 4: Email */}

@@ -139,7 +139,6 @@ export async function POST(request: Request) {
           address: alamat,
           skills: [],
           interests: interests.map(String),
-          verificationStatus: "PENDING",
         },
         select: { id: true, nik: true },
       });

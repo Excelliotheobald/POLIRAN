@@ -10,28 +10,14 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
-  Factory,
-  GraduationCap,
-  HardHat,
-  Headphones,
-  HeartPulse,
-  Landmark,
   MapPin,
-  Megaphone,
-  Palette,
   ScanLine,
   ShieldCheck,
   XCircle,
-  SlidersHorizontal,
-  Store,
-  Terminal,
-  Truck,
-  Utensils,
   Upload,
-  Wrench,
-  type LucideIcon,
 } from "lucide-react";
 import LocationPicker, { type SelectedLocation } from "@/components/LocationPicker";
+import InterestPicker from "@/components/InterestPicker";
 
 /* ----------------------------- Static mock data ---------------------------- */
 
@@ -64,32 +50,6 @@ const KELURAHAN_BY_KECAMATAN: Record<string, string[]> = {
 
 const FALLBACK_WILAYAH = ["Lainnya"];
 
-interface InterestCategory {
-  id: number;
-  icon: LucideIcon;
-  title: string;
-  iconColor: string;
-  iconBackground: string;
-  dotColor: string;
-}
-
-const INTEREST_CATEGORIES: InterestCategory[] = [
-  { id: 1, icon: Terminal, title: "Teknologi & IT", iconColor: "text-blue-600", iconBackground: "bg-blue-50", dotColor: "bg-blue-600" },
-  { id: 2, icon: Factory, title: "Manufaktur & Produksi", iconColor: "text-amber-600", iconBackground: "bg-amber-50", dotColor: "bg-amber-600" },
-  { id: 3, icon: Landmark, title: "Administrasi & Perkantoran", iconColor: "text-cyan-600", iconBackground: "bg-cyan-50", dotColor: "bg-cyan-600" },
-  { id: 4, icon: Truck, title: "Logistik & Pergudangan", iconColor: "text-emerald-600", iconBackground: "bg-emerald-50", dotColor: "bg-emerald-600" },
-  { id: 5, icon: HardHat, title: "Konstruksi & Bangunan", iconColor: "text-orange-600", iconBackground: "bg-orange-50", dotColor: "bg-orange-600" },
-  { id: 6, icon: Store, title: "Perdagangan & Ritel", iconColor: "text-teal-600", iconBackground: "bg-teal-50", dotColor: "bg-teal-600" },
-  { id: 7, icon: Palette, title: "Desain Kreatif & Multimedia", iconColor: "text-fuchsia-600", iconBackground: "bg-fuchsia-50", dotColor: "bg-fuchsia-600" },
-  { id: 8, icon: Megaphone, title: "Marketing & Komunikasi", iconColor: "text-rose-600", iconBackground: "bg-rose-50", dotColor: "bg-rose-600" },
-  { id: 9, icon: Wrench, title: "Otomotif & Alat Berat", iconColor: "text-slate-600", iconBackground: "bg-slate-100", dotColor: "bg-slate-600" },
-  { id: 10, icon: Headphones, title: "Layanan & Customer Service", iconColor: "text-purple-600", iconBackground: "bg-purple-50", dotColor: "bg-purple-600" },
-  { id: 11, icon: ShieldCheck, title: "Keamanan & Kebersihan", iconColor: "text-indigo-600", iconBackground: "bg-indigo-50", dotColor: "bg-indigo-600" },
-  { id: 12, icon: GraduationCap, title: "Pendidikan", iconColor: "text-blue-600", iconBackground: "bg-blue-50", dotColor: "bg-blue-600" },
-  { id: 13, icon: HeartPulse, title: "Kesehatan", iconColor: "text-emerald-600", iconBackground: "bg-emerald-50", dotColor: "bg-emerald-600" },
-  { id: 14, icon: Utensils, title: "Kuliner & Perhotelan", iconColor: "text-orange-600", iconBackground: "bg-orange-50", dotColor: "bg-orange-600" },
-];
-
 /* --------------------------------- Page ----------------------------------- */
 
 export default function LengkapiProfilPage() {
@@ -116,7 +76,7 @@ export default function LengkapiProfilPage() {
   const [locationSelected, setLocationSelected] = useState(false);
 
   // Step 3: Minat & bakat
-  const [interests, setInterests] = useState<number[]>([]);
+  const [interests, setInterests] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
@@ -247,12 +207,6 @@ export default function LengkapiProfilPage() {
     ]);
   };
 
-  const toggleInterest = (id: number) => {
-    setInterests((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
-  };
-
   const handleLocationSelect = (location: SelectedLocation) => {
     setLocationSelected(true);
     if (location.province) setProvinsi(location.province);
@@ -295,7 +249,7 @@ export default function LengkapiProfilPage() {
         return;
       }
 
-      alert("Selamat! Profil Anda berhasil diverifikasi oleh sistem POLIRAN. Mengalihkan ke login...");
+      alert("Profil Anda berhasil disimpan. Mengalihkan ke login...");
       router.replace("/login");
     } catch (error) {
       console.error("Error saving profile:", error);
@@ -367,14 +321,14 @@ export default function LengkapiProfilPage() {
         {/* Wizard Main Card Content Container */}
         <div className="relative">
 
-          {/* ================= SLIDE 1: Verifikasi NIK ================= */}
+          {/* ================= SLIDE 1: Identitas & NIK ================= */}
           <section className={step === 1 ? "block" : "hidden"}>
             <div className="space-y-2 mb-5 sm:mb-6">
               <div className="flex items-center gap-2 text-secondary text-sm font-semibold">
                 <BadgeCheck className="w-4 h-4" />
                 <span>Identitas Kependudukan Resmi</span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-on-surface">Langkah 1: Verifikasi NIK KTP Anda</h2>
+              <h2 className="text-base sm:text-lg font-bold text-on-surface">Langkah 1: Masukkan NIK KTP Anda</h2>
               
             </div>
 
@@ -645,53 +599,7 @@ export default function LengkapiProfilPage() {
               </h2>
             </div>
 
-            {/* Selected Counter and Active Preference Chips */}
-            <div className="flex items-center justify-between gap-2 mb-3 sm:mb-4">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-primary-container text-on-primary shadow-sm w-fit">
-                <SlidersHorizontal className="text-secondary-fixed w-4 h-4" />
-                <span className="text-[11px] sm:text-xs font-semibold tracking-wide">
-                  {interests.length} Bidang Dipilih
-                </span>
-              </div>
-              <span className="text-[10px] sm:text-xs text-on-surface-variant text-right">
-                Ketuk kartu untuk memilih
-              </span>
-            </div>
-
-            {/* Job Interest Cards Grid */}
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 sm:gap-3 md:gap-4 mb-5 sm:mb-8">
-              {INTEREST_CATEGORIES.map((category) => {
-                const selected = interests.includes(category.id);
-                const Icon = category.icon;
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    onClick={() => toggleInterest(category.id)}
-                    aria-pressed={selected}
-                    className={`relative min-h-[102px] sm:min-h-[130px] p-2 sm:p-3 rounded-xl sm:rounded-2xl transition-all duration-200 flex flex-col items-center justify-between text-center group ${
-                      selected
-                        ? "bg-surface-container-lowest ring-2 ring-primary-container shadow-md"
-                        : "bg-surface-container-lowest shadow-sm hover:shadow-md"
-                    }`}
-                  >
-                    <div
-                      className={`absolute top-1.5 right-1.5 w-5 h-5 rounded-full flex items-center justify-center shadow-sm ${
-                        selected ? "bg-primary-container text-secondary-fixed" : "bg-surface-container-high text-transparent"
-                      }`}
-                    >
-                      <Check className="w-3 h-3" />
-                    </div>
-                    <div className={`w-8 h-8 sm:w-11 sm:h-11 rounded-lg sm:rounded-xl ${category.iconBackground} flex items-center justify-center mt-0.5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-2`}>
-                      <Icon className={`w-4 h-4 sm:w-6 sm:h-6 ${category.iconColor}`} strokeWidth={1.8} />
-                    </div>
-                    <h4 className="text-[10px] sm:text-xs font-semibold text-on-surface leading-tight mt-1.5 sm:mt-2 mb-0.5 line-clamp-2">
-                      {category.title}
-                    </h4>
-                  </button>
-                );
-              })}
-            </div>
+            <InterestPicker selected={interests} onChange={setInterests} />
 
             {/* Slide 3 CTA Navigation */}
             <div className="flex justify-end pt-5 sm:pt-6">

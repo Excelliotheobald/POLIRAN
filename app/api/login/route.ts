@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         passwordHash: true,
         role: true,
         jobSeekerProfile: {
-          select: { id: true, nik: true, verificationStatus: true },
+          select: { id: true, nik: true },
         },
       },
     });

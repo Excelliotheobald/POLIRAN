@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   Users,
   CheckCircle2,
-  Clock,
   AlertCircle,
   ExternalLink,
   Plus,
@@ -41,7 +40,6 @@ interface CompanyProfile {
   skKemenkumham: string | null;
   licenseType: string | null;
   licenseNumber: string | null;
-  verificationStatus: string;
 }
 
 interface UserData {
@@ -62,25 +60,50 @@ export default function PerusahaanDashboardClient() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeJobs, setActiveJobs] = useState<number | null>(null);
+  const [draftJobs, setDraftJobs] = useState<number | null>(null);
   const [totalApplicants, setTotalApplicants] = useState<number | null>(null);
+  const [myJobs, setMyJobs] = useState<
+    { id: string; title: string; status: string; deadline: string | null; expiresAt: string | null; applicantsCount: number }[]
+  >([]);
+  const [latestApplications, setLatestApplications] = useState<
+    { id: string; status: string; createdAt: string; applicant: { name: string }; job: { id: string; title: string } }[]
+  >([]);
+  const [nowMs, setNowMs] = useState<number | null>(null);
   const router = useRouter();
   const companyAccess = useCompanyProfileAccess();
 
   useEffect(() => {
     fetch("/api/jobs?mine=1", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { jobs?: { status?: string }[] } | null) => {
-        if (Array.isArray(data?.jobs)) {
-          setActiveJobs(data.jobs.filter((job) => job.status === "PUBLISHED").length);
-        }
-      })
+      .then(
+        (
+          data: {
+            jobs?: { id: string; title: string; status: string; deadline: string | null; expiresAt: string | null; applicantsCount: number }[];
+          } | null,
+        ) => {
+          setNowMs(Date.now());
+          if (Array.isArray(data?.jobs)) {
+            setMyJobs(data.jobs);
+            setActiveJobs(data.jobs.filter((job) => job.status === "PUBLISHED").length);
+            setDraftJobs(data.jobs.filter((job) => job.status === "DRAFT").length);
+          }
+        },
+      )
       .catch(() => {});
     fetch("/api/company/applications", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { total?: number; applications?: unknown[] } | null) => {
-        if (typeof data?.total === "number") setTotalApplicants(data.total);
-        else if (Array.isArray(data?.applications)) setTotalApplicants(data.applications.length);
-      })
+      .then(
+        (
+          data: {
+            total?: number;
+            applications?: { id: string; status: string; createdAt: string; applicant: { name: string }; job: { id: string; title: string } }[];
+          } | null,
+        ) => {
+          if (typeof data?.total === "number") setTotalApplicants(data.total);
+          else if (Array.isArray(data?.applications)) setTotalApplicants(data.applications.length);
+          if (Array.isArray(data?.applications)) setLatestApplications(data.applications);
+        },
+      )
       .catch(() => {});
 
     fetch("/api/auth/me", { cache: "no-store" })
@@ -119,10 +142,6 @@ export default function PerusahaanDashboardClient() {
   }
 
   const profile = user.profile;
-  const isVerified = profile?.verificationStatus === "VERIFIED";
-  const isPending = profile?.verificationStatus === "PENDING";
-  const isNeedsRevision = profile?.verificationStatus === "NEEDS_REVISION";
-  const isRejected = profile?.verificationStatus === "REJECTED";
 
   const stats = [
     {
@@ -146,27 +165,25 @@ export default function PerusahaanDashboardClient() {
         : "text-amber-600 bg-amber-50",
     },
     {
-      label: "Status Verifikasi",
-      value: profile?.verificationStatus ?? "Belum Daftar",
-      icon: ShieldCheck,
-      color: isVerified
-        ? "text-emerald-600 bg-emerald-50"
-        : isPending
-          ? "text-amber-600 bg-amber-50"
-          : isNeedsRevision
-            ? "text-blue-600 bg-blue-50"
-            : isRejected
-              ? "text-red-600 bg-red-50"
-              : "text-slate-600 bg-slate-50",
+      label: "Draf Lowongan",
+      value: draftJobs === null ? "..." : String(draftJobs),
+      icon: Briefcase,
+      color: "text-slate-600 bg-slate-100",
     },
   ];
 
   const quickActions = [
     {
-      label: "Kelola Lowongan",
+      label: "Lowongan Saya",
       href: "/dashboard/perusahaan/lowongan",
       icon: Briefcase,
-      description: "Buat dan kelola lowongan kerja",
+      description: "Kelola lowongan yang sudah dibuat",
+    },
+    {
+      label: "Pelamar Masuk",
+      href: "/dashboard/perusahaan/pelamar",
+      icon: Users,
+      description: "Lihat dan tindak lanjuti lamaran",
     },
     {
       label: "Profil Perusahaan",
@@ -176,40 +193,52 @@ export default function PerusahaanDashboardClient() {
         ? "Perbarui profil perusahaan"
         : "Lengkapi profil perusahaan",
     },
-    {
-      label: "Pelamar Masuk",
-      href: "/dashboard/perusahaan/pelamar",
-      icon: Users,
-      description: "Lihat lamaran yang masuk",
-    },
   ];
 
-  const verificationSteps = [
-    {
-      step: 1,
-      label: "Registrasi Akun",
-      completed: true,
-      description: "Akun perusahaan telah terdaftar",
-    },
-    {
-      step: 2,
-      label: "Profil & Legalitas",
-      completed: companyAccess.isComplete,
-      description: "Data profil dan dokumen legalitas",
-    },
-    {
-      step: 3,
-      label: "Verifikasi Dokumen",
-      completed: isVerified,
-      description: "Validasi NIB, NPWP, Akta oleh tim",
-    },
-    {
-      step: 4,
-      label: "Aktif Mitra",
-      completed: isVerified,
-      description: "Akses penuh fitur mitra POLIRAN",
-    },
-  ];
+  const submittedApplications = latestApplications.filter((app) => app.status === "SUBMITTED");
+  const attentionItems: { label: string; description: string; href: string }[] = [];
+  if (companyAccess.state !== "loading" && !companyAccess.isComplete) {
+    attentionItems.push({
+      label: "Profil perusahaan belum lengkap",
+      description: "Lengkapi identitas dan lokasi agar dapat menerbitkan lowongan.",
+      href: "/dashboard/perusahaan/profil",
+    });
+  }
+  if (submittedApplications.length > 0) {
+    attentionItems.push({
+      label: `${submittedApplications.length} lamaran baru belum ditinjau`,
+      description: "Tinjau pelamar yang masuk ke lowongan Anda.",
+      href: "/dashboard/perusahaan/pelamar",
+    });
+  }
+  const today = nowMs === null ? null : new Date(nowMs);
+  for (const job of myJobs) {
+    if (!today) break;
+    if (job.status !== "PUBLISHED") continue;
+    const deadlineValue = job.deadline ?? job.expiresAt;
+    if (!deadlineValue) continue;
+    const days = Math.ceil((new Date(deadlineValue).getTime() - today.getTime()) / 86_400_000);
+    if (days >= 0 && days <= 7) {
+      attentionItems.push({
+        label: `Lowongan "${job.title}" segera berakhir`,
+        description:
+          days === 0
+            ? "Batas lamaran hari ini. Perpanjang dari halaman edit bila perlu."
+            : `Batas lamaran ${days} hari lagi. Perpanjang dari halaman edit bila perlu.`,
+        href: `/dashboard/perusahaan/lowongan/buat/${job.id}/edit`,
+      });
+    }
+  }
+
+  const statusShortLabels: Record<string, string> = {
+    SUBMITTED: "Baru",
+    REVIEWED: "Ditinjau",
+    SHORTLISTED: "Seleksi berkas",
+    INTERVIEW: "Wawancara",
+    ACCEPTED: "Diterima",
+    HIRED: "Bekerja",
+    REJECTED: "Ditolak",
+  };
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -257,121 +286,68 @@ export default function PerusahaanDashboardClient() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <section className="lg:col-span-2 bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-[#142540] mb-5">
-            Progres Verifikasi Mitra
-          </h2>
-          <div className="space-y-4">
-            {verificationSteps.map((step, index) => (
-              <div key={index} className="flex items-start gap-4">
-                <div className="flex flex-col items-center">
-                  <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
-                      step.completed
-                        ? "bg-emerald-500 text-white"
-                        : "bg-slate-100 text-slate-400"
-                    }`}
+          <h2 className="text-lg font-bold text-[#142540] mb-5">Perlu Perhatian Anda</h2>
+          {attentionItems.length === 0 ? (
+            <div className="flex items-start gap-3 rounded-xl bg-emerald-50 p-4">
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+              <p className="text-sm leading-relaxed text-emerald-800">
+                Tidak ada yang perlu ditindaklanjuti saat ini. Lowongan dan lamaran Anda terpantau baik.
+              </p>
+            </div>
+          ) : (
+            <ul className="space-y-3">
+              {attentionItems.map((item) => (
+                <li key={`${item.href}-${item.label}`}>
+                  <Link
+                    href={item.href}
+                    className="group flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 transition hover:border-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                   >
-                    {step.completed ? (
-                      <CheckCircle2 className="w-5 h-5" />
-                    ) : (
-                      step.step
-                    )}
-                  </div>
-                  <div
-                    className={`w-0.5 flex-1 mt-1 ${index < verificationSteps.length - 1 ? "h-full" : "hidden"} ${step.completed ? "bg-emerald-500" : "bg-slate-100"}`}
-                  />
-                </div>
-                <div className="flex-1 pt-1">
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`font-medium ${step.completed ? "text-slate-700" : "text-slate-500"}`}
-                    >
-                      {step.label}
+                    <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" aria-hidden="true" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-[#142540] group-hover:text-amber-800">
+                        {item.label}
+                      </span>
+                      <span className="mt-0.5 block text-xs leading-relaxed text-slate-600">{item.description}</span>
                     </span>
-                    <span
-                      className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
-                        step.completed
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-slate-50 text-slate-500"
-                      }`}
-                    >
-                      {step.completed ? "Selesai" : "Menunggu"}
-                    </span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {step.description}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
+                    <ExternalLink className="ml-auto h-4 w-4 shrink-0 text-slate-400 group-hover:text-amber-700" aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="bg-white rounded-xl border border-slate-100 p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-5">
-            <h2 className="text-lg font-bold text-[#142540]">
-              Status Verifikasi
-            </h2>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-bold text-[#142540]">Pelamar Terbaru</h2>
+            {latestApplications.length > 0 ? (
+              <Link href="/dashboard/perusahaan/pelamar" className="text-xs font-semibold text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                Lihat semua <ExternalLink className="w-3 h-3" aria-hidden="true" />
+              </Link>
+            ) : null}
           </div>
-          <div
-            className={`p-4 rounded-xl border ${
-              isVerified
-                ? "border-emerald-200 bg-emerald-50"
-                : isPending
-                  ? "border-amber-200 bg-amber-50"
-                  : isNeedsRevision
-                    ? "border-blue-200 bg-blue-50"
-                    : isRejected
-                      ? "border-red-200 bg-red-50"
-                      : "border-slate-200 bg-slate-50"
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              <div
-                className={`p-2 rounded-lg ${
-                  isVerified
-                    ? "bg-emerald-100 text-emerald-600"
-                    : isPending
-                      ? "bg-amber-100 text-amber-600"
-                      : isNeedsRevision
-                        ? "bg-blue-100 text-blue-600"
-                        : isRejected
-                          ? "bg-red-100 text-red-600"
-                          : "bg-slate-100 text-slate-500"
-                }`}
-              >
-                {isVerified && <CheckCircle2 className="w-5 h-5" />}
-                {isPending && <Clock className="w-5 h-5 animate-spin" />}
-                {isNeedsRevision && <AlertCircle className="w-5 h-5" />}
-                {isRejected && <AlertCircle className="w-5 h-5" />}
-                {!profile && <Building2 className="w-5 h-5" />}
-              </div>
-              <div>
-                <p className="font-semibold text-[#142540]">
-                  {isVerified
-                    ? "Terverifikasi"
-                    : isPending
-                      ? "Menunggu Verifikasi"
-                      : isNeedsRevision
-                        ? "Perlu Revisi"
-                        : isRejected
-                          ? "Ditolak"
-                          : "Belum Mendaftar"}
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  {isVerified
-                    ? "Akun perusahaan Anda telah diverifikasi dan aktif sebagai mitra POLIRAN."
-                    : isPending
-                      ? "Dokumen Anda sedang diverifikasi oleh tim POLIRAN."
-                      : isNeedsRevision
-                        ? "Dokumen perlu diperbaiki. Silakan cek detail verifikasi."
-                        : isRejected
-                          ? "Pengajuan verifikasi ditolak. Hubungi tim POLIRAN untuk informasi lebih lanjut."
-                          : "Lengkapi profil perusahaan untuk memulai proses verifikasi."}
-                </p>
-              </div>
-            </div>
-          </div>
+          {latestApplications.length === 0 ? (
+            <p className="text-sm leading-relaxed text-slate-400">
+              Belum ada lamaran masuk. Lamaran dari pelamar akan muncul di sini.
+            </p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {latestApplications.slice(0, 5).map((application) => (
+                <li key={application.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-slate-800">{application.applicant.name}</span>
+                    <span className="block truncate text-xs text-slate-500">
+                      {application.job.title} ·{" "}
+                      {new Date(application.createdAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
+                    {statusShortLabels[application.status] ?? application.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
       </div>
 

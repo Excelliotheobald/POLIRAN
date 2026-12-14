@@ -24,6 +24,10 @@ export function resolveCompanyDisplayName(
   return profile?.displayName?.trim() || profile?.officialName?.trim() || fallback;
 }
 
+// Required for completeness: identitas perusahaan (nama tampilan, nama resmi,
+// sektor), lokasi (kota, provinsi, alamat lengkap), serta cerita & budaya
+// kerja (deskripsi perusahaan dan budaya kerja). Tautan resmi, nilai kerja,
+// dan visual merek bersifat opsional.
 export function isCompanyProfileComplete(profile: CompanyProfileRecord | null | undefined) {
   return Boolean(
     profile &&
@@ -33,6 +37,7 @@ export function isCompanyProfileComplete(profile: CompanyProfileRecord | null | 
       profile.city?.trim() &&
       profile.province?.trim() &&
       profile.fullAddress.trim() &&
-      (profile.companyDescription?.trim().length ?? 0) >= 80,
+      (profile.companyDescription?.trim().length ?? 0) >= 80 &&
+      profile.cultureDescription?.trim(),
   );
 }

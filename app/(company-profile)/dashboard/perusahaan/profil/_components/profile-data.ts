@@ -138,8 +138,8 @@ export function getCompanyInitials(name: string) {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-export function normalizeWebsiteUrl(value: string) {
-  const trimmed = value.trim();
+export function normalizeWebsiteUrl(value: string | null | undefined) {
+  const trimmed = value?.trim() ?? "";
   if (!trimmed) return "";
 
   try {
@@ -180,32 +180,38 @@ export function formatProfileDate(value: string | null) {
 export function getProfileCompleteness(profile: CompanyProfileDraft) {
   const items: CompletenessItem[] = [
     {
-      label: "Identitas",
-      hint: "Nama resmi, nama tampilan, sektor, provinsi, dan kota",
+      label: "Identitas perusahaan",
+      hint: "Nama tampilan, nama resmi, dan sektor industri",
       required: true,
-      done: Boolean(profile.displayName.trim() && profile.officialName.trim() && profile.sector.trim() && profile.city.trim() && profile.province.trim()),
+      done: Boolean(profile.displayName.trim() && profile.officialName.trim() && profile.sector.trim()),
     },
     {
-      label: "Cerita",
-      hint: "Deskripsi perusahaan minimal 80 karakter",
+      label: "Lokasi",
+      hint: "Kota, provinsi, dan alamat kantor lengkap",
       required: true,
-      done: profile.companyDescription.trim().length >= 80,
+      done: Boolean(profile.city.trim() && profile.province.trim() && profile.fullAddress.trim()),
     },
     {
-      label: "Budaya",
-      hint: "Opsional: budaya kerja atau nilai perusahaan",
+      label: "Tautan resmi",
+      hint: "Opsional: website resmi perusahaan",
       required: false,
-      done: Boolean(profile.cultureDescription.trim() || profile.cultureValues.length > 0),
+      done: Boolean(normalizeWebsiteUrl(profile.websiteUrl)),
     },
     {
-      label: "Alamat kantor",
-      hint: "Alamat lengkap kantor perusahaan",
+      label: "Cerita & budaya kerja",
+      hint: "Deskripsi perusahaan minimal 80 karakter dan budaya kerja terisi",
       required: true,
-      done: Boolean(profile.fullAddress.trim()),
+      done: profile.companyDescription.trim().length >= 80 && Boolean(profile.cultureDescription.trim()),
     },
     {
-      label: "Visual",
-      hint: "Opsional: logo atau gambar cover",
+      label: "Nilai kerja",
+      hint: "Opsional: hingga 6 nilai perusahaan",
+      required: false,
+      done: profile.cultureValues.filter(Boolean).length > 0,
+    },
+    {
+      label: "Visual merek",
+      hint: "Opsional: logo atau foto cover",
       required: false,
       done: Boolean(profile.logoImage || profile.coverImage),
     },

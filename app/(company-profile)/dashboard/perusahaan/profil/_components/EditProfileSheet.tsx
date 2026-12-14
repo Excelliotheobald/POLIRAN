@@ -436,7 +436,7 @@ export default function EditProfileSheet({
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label className={labelClass} htmlFor="company-official-name">
-                      Nama Resmi
+                      Nama Resmi <span className="text-rose-500 ml-1">*</span>
                     </label>
                     <input
                       id="company-official-name"
@@ -489,7 +489,7 @@ export default function EditProfileSheet({
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label className={labelClass} htmlFor="company-sector">
-                      Sektor Industri
+                      Sektor Industri <span className="text-rose-500 ml-1">*</span>
                     </label>
                     <select
                       id="company-sector"
@@ -573,7 +573,7 @@ export default function EditProfileSheet({
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
                     <label className={labelClass} htmlFor="company-city">
-                      Kota / Kabupaten
+                      Kota / Kabupaten <span className="text-rose-500 ml-1">*</span>
                     </label>
                     <input
                       id="company-city"
@@ -586,7 +586,7 @@ export default function EditProfileSheet({
                   </div>
                   <div>
                     <label className={labelClass} htmlFor="company-province">
-                      Provinsi
+                      Provinsi <span className="text-rose-500 ml-1">*</span>
                     </label>
                     <input
                       id="company-province"
@@ -601,7 +601,7 @@ export default function EditProfileSheet({
 
                 <div>
                   <label className={labelClass} htmlFor="company-address">
-                    Alamat Lengkap
+                    Alamat Lengkap <span className="text-rose-500 ml-1">*</span>
                   </label>
                   <textarea
                     id="company-address"
@@ -616,7 +616,7 @@ export default function EditProfileSheet({
 
                 <div>
                   <label className={labelClass} htmlFor="company-website">
-                    Website Resmi
+                    Website Resmi <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">(Opsional)</span>
                   </label>
                   <input
                     id="company-website"
@@ -644,7 +644,7 @@ export default function EditProfileSheet({
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-3">
                     <label className={labelClass} htmlFor="company-description">
-                      Tentang Perusahaan
+                      Tentang Perusahaan <span className="text-rose-500 ml-1">*</span>
                     </label>
                     <span className="text-xs tabular-nums text-slate-400">
                       {draft.companyDescription.length}/1.600
@@ -667,7 +667,7 @@ export default function EditProfileSheet({
                 <div>
                   <div className="mb-1.5 flex items-center justify-between gap-3">
                     <label className={labelClass} htmlFor="company-culture">
-                      Budaya Kerja
+                      Budaya Kerja <span className="text-rose-500 ml-1">*</span>
                     </label>
                     <span className="text-xs tabular-nums text-slate-400">
                       {draft.cultureDescription.length}/800
@@ -686,7 +686,7 @@ export default function EditProfileSheet({
 
                 <div>
                   <label className={labelClass} htmlFor="company-culture-values">
-                    Nilai Kerja
+                    Nilai Kerja <span className="ml-1.5 font-normal normal-case tracking-normal text-slate-400">(Opsional)</span>
                   </label>
                   <input
                     id="company-culture-values"
@@ -711,12 +711,12 @@ export default function EditProfileSheet({
             <section>
               <SectionTitle
                 title="Visual Merek"
-                description="Logo dan cover ini akan memenuhi identitas visual halaman profil."
+                description="Opsional: logo dan cover untuk memenuhi identitas visual halaman profil."
               />
               <div className="grid gap-5 sm:grid-cols-2">
                 <ImageField
                   id="company-logo"
-                  label="Logo Perusahaan"
+                  label="Logo Perusahaan (Opsional)"
                   hint="JPG, PNG, atau WebP. Maks. 800 KB."
                   value={draft.logoImage}
                   onPick={handleLogoPick}
@@ -726,7 +726,7 @@ export default function EditProfileSheet({
                 />
                 <ImageField
                   id="company-cover"
-                  label="Foto Cover / Kantor"
+                  label="Foto Cover / Kantor (Opsional)"
                   hint="JPG, PNG, atau WebP. Maks. 2 MB."
                   value={draft.coverImage}
                   onPick={handleCoverPick}

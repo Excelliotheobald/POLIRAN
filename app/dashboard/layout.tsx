@@ -58,6 +58,21 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       .catch(() => {});
   }, [user?.role, pathname]);
 
+  useEffect(() => {
+    const reloadUser = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.user) {
+            setUser({ name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
+          }
+        })
+        .catch(() => {});
+    };
+    window.addEventListener("poliran-profile-updated", reloadUser);
+    return () => window.removeEventListener("poliran-profile-updated", reloadUser);
+  }, []);
+
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
     if (res.ok) {

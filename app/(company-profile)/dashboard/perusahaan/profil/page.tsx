@@ -65,6 +65,7 @@ export default function CompanyProfilePage() {
         setProfileComplete(currentData.isComplete === true);
       }
       setSheetOpen(false);
+      window.dispatchEvent(new Event("poliran-profile-updated"));
       toast.success("Profil perusahaan berhasil diperbarui.");
       return true;
     } catch (error) {

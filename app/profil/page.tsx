@@ -229,6 +229,16 @@ export default function ProfilPelamarPage() {
       toast.success("Profil berhasil diperbarui");
       setEditing(false);
       setEditData({});
+      // Refetch into local state: router.refresh() alone does not re-run the
+      // mount effect, so the page kept showing the pre-edit values.
+      try {
+        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        const meData = (await meRes.json().catch(() => null)) as { user?: UserData | null } | null;
+        if (meData?.user?.role === "JOB_SEEKER") setUser(meData.user);
+      } catch {
+        // Keep the current view; a refresh will sync it.
+      }
+      window.dispatchEvent(new Event("poliran-profile-updated"));
       router.refresh();
     } catch (err) {
       console.error(err);

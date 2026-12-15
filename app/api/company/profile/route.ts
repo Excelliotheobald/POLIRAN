@@ -26,11 +26,22 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Format permintaan tidak valid." }, { status: 400 });
   }
 
+  if ("displayName" in body && (typeof body.displayName !== "string" || !body.displayName.trim())) {
+    return NextResponse.json({ error: "Nama tampilan perusahaan wajib diisi." }, { status: 400 });
+  }
+
   const current = await prisma.companyProfile.findUnique({ where: { userId: sessionUser.id } });
-  const text = (key: string) => typeof body[key] === "string" ? body[key]!.trim() : (current?.[key as keyof typeof current] as string | null | undefined) ?? "";
+  // A key present in the body wins even when null/empty (so clearing a field
+  // or removing the logo actually sticks); only absent keys keep the stored value.
+  const text = (key: string) => {
+    if (key in body) return typeof body[key] === "string" ? body[key]!.trim() : "";
+    const stored = current?.[key as keyof typeof current];
+    return typeof stored === "string" ? stored : "";
+  };
   const array = Array.isArray(body.cultureValues) ? body.cultureValues.filter((value): value is string => typeof value === "string").map((value) => value.trim()).filter(Boolean).slice(0, 6) : current?.cultureValues ?? [];
 
-  const profile = await prisma.companyProfile.upsert({
+  try {
+    const profile = await prisma.companyProfile.upsert({
     where: { userId: sessionUser.id },
     create: {
       userId: sessionUser.id, companyName: text("displayName"), address: text("fullAddress") || null, npwp: text("npwp") || null,
@@ -48,7 +59,11 @@ export async function PATCH(request: Request) {
       companyDescription: text("companyDescription") || null, cultureDescription: text("cultureDescription") || null,
       cultureValues: array, logoImage: text("logoImage") || null, coverImage: text("coverImage") || null,
     },
-  });
+    });
 
-  return NextResponse.json({ profile }, { headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ profile }, { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("Company profile save error:", error);
+    return NextResponse.json({ error: "Profil perusahaan gagal disimpan. Silakan coba lagi." }, { status: 500 });
+  }
 }

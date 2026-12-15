@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   }
 
   const {
-    nik,
+    nik: rawNik,
     provinsi,
     kota,
     kecamatan,
@@ -55,6 +55,7 @@ export async function POST(request: Request) {
     skills,
     interests,
   } = body;
+  const nik = rawNik?.replace(/\D/g, "");
 
   const user = await getSessionUser(request);
   if (!user || user.role !== "JOB_SEEKER") {

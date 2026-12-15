@@ -53,9 +53,9 @@ export default function CompanyProfilePage() {
     if (!user) return false;
     try {
       const response = await fetch("/api/company/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(nextProfile) });
-      if (!response.ok) throw new Error("save failed");
-      const data = (await response.json()) as { profile?: Partial<CompanyProfileDraft> };
-      const savedProfile = normalizeCompanyProfile(data.profile ?? nextProfile);
+      const data = (await response.json().catch(() => null)) as { profile?: Partial<CompanyProfileDraft>; error?: string } | null;
+      if (!response.ok) throw new Error(data?.error ?? "save failed");
+      const savedProfile = normalizeCompanyProfile(data?.profile ?? nextProfile);
       writeCompanyProfile(user.id, savedProfile);
       setProfile(savedProfile);
       const currentResponse = await fetch("/api/company/profile", { cache: "no-store" });
@@ -67,8 +67,12 @@ export default function CompanyProfilePage() {
       setSheetOpen(false);
       toast.success("Profil perusahaan berhasil diperbarui.");
       return true;
-    } catch {
-      toast.error("Profil belum tersimpan ke server. Silakan coba lagi.");
+    } catch (error) {
+      toast.error(
+        error instanceof Error && error.message !== "save failed"
+          ? error.message
+          : "Profil belum tersimpan ke server. Silakan coba lagi.",
+      );
       return false;
     }
   }, [user]);

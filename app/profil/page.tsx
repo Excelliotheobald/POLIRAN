@@ -193,27 +193,30 @@ export default function ProfilPelamarPage() {
 
     setSaving(true);
     try {
-      const res = await fetch("/api/profile/lengkapi", {
-        method: "POST",
+      // Partial update: only send fields the user actually edited, mapped to
+      // the update endpoint's field names.
+      const payload: Record<string, unknown> = {};
+      if (editData.name !== undefined) payload.name = editData.name;
+      if (editData.nik !== undefined) payload.nik = editData.nik.replace(/\D/g, "");
+      if (editData.provinsi !== undefined) payload.provinsi = editData.provinsi;
+      if (editData.kota !== undefined) payload.kota = editData.kota;
+      if (editData.district !== undefined) payload.kecamatan = editData.district;
+      if (editData.village !== undefined) payload.kelurahan = editData.village;
+      if (editData.rt !== undefined) payload.rt = editData.rt;
+      if (editData.rw !== undefined) payload.rw = editData.rw;
+      if (editData.address !== undefined) payload.alamat = editData.address;
+      if (editData.educationLevel !== undefined) payload.educationLevel = editData.educationLevel;
+      if (editData.educationMajor !== undefined) payload.educationMajor = editData.educationMajor;
+      if (editData.desiredWorkField !== undefined) payload.desiredWorkField = editData.desiredWorkField;
+      if (editData.employmentStatus !== undefined) payload.employmentStatus = editData.employmentStatus;
+      if (editData.jobSeekingStatus !== undefined) payload.jobSeekingStatus = editData.jobSeekingStatus;
+      if (editData.skills !== undefined) payload.skills = editData.skills;
+      if (editData.interests !== undefined) payload.interests = editData.interests;
+
+      const res = await fetch("/api/profile/update", {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user.id,
-          nik: editData.nik ?? user.profile.nik,
-          provinsi: editData.provinsi ?? user.profile.provinsi,
-          kota: editData.kota ?? user.profile.kota,
-          district: editData.district ?? user.profile.district,
-          village: editData.village ?? user.profile.village,
-          rt: editData.rt ?? user.profile.rt,
-          rw: editData.rw ?? user.profile.rw,
-          address: editData.address ?? user.profile.address,
-          educationLevel: editData.educationLevel ?? user.profile.educationLevel,
-          educationMajor: editData.educationMajor ?? user.profile.educationMajor,
-          desiredWorkField: editData.desiredWorkField ?? user.profile.desiredWorkField,
-          employmentStatus: editData.employmentStatus ?? user.profile.employmentStatus,
-          jobSeekingStatus: editData.jobSeekingStatus ?? user.profile.jobSeekingStatus,
-          skills: editData.skills ?? user.profile.skills,
-          interests: editData.interests ?? user.profile.interests,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();

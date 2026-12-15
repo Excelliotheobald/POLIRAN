@@ -70,7 +70,37 @@ export async function PATCH(request: Request) {
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { id: sessionUser.id }, include: { jobSeekerProfile: true } });
+    const user = await prisma.user.findUnique({
+      where: { id: sessionUser.id },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+        isActive: true,
+        jobSeekerProfile: {
+          select: {
+            id: true,
+            nik: true,
+            provinsi: true,
+            kota: true,
+            district: true,
+            village: true,
+            rt: true,
+            rw: true,
+            address: true,
+            educationLevel: true,
+            educationMajor: true,
+            skills: true,
+            interests: true,
+            desiredWorkField: true,
+            employmentStatus: true,
+            jobSeekingStatus: true,
+          },
+        },
+      },
+    });
     if (!user || !user.isActive) {
       return NextResponse.json({ error: "Sesi sudah berakhir. Silakan masuk kembali." }, { status: 401 });
     }
@@ -101,7 +131,7 @@ export async function PATCH(request: Request) {
       return badRequest("Nomor WhatsApp harus berupa angka dengan kode negara 62.");
     }
 
-    const nextNik = body.nik !== undefined ? text(body.nik) : profile.nik ?? "";
+    const nextNik = body.nik !== undefined ? text(body.nik).replace(/\D/g, "") : profile.nik ?? "";
     if (body.nik !== undefined && !NIK_PATTERN.test(nextNik)) {
       return badRequest("NIK harus 16 digit.");
     }

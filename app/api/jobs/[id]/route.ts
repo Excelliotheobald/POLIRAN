@@ -45,7 +45,16 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       deadline: true,
       status: true,
       publishedAt: true,
-      company: { select: { displayName: true } },
+      company: {
+        select: {
+          displayName: true,
+          sector: true,
+          city: true,
+          province: true,
+          fullAddress: true,
+          companyDescription: true,
+        },
+      },
     },
   });
 
@@ -54,7 +63,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 
   return NextResponse.json(
-    { job: { ...job, company: job.company.displayName } },
+    { job },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

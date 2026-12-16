@@ -105,6 +105,7 @@ export const DESCRIPTION_MAX = 2000;
 const MAX_SALARY = 1_000_000_000;
 
 export type SalaryModeInput = "range" | "fixed" | "negotiable";
+export type DocumentRequirementInput = "REQUIRED" | "OPTIONAL";
 
 export type SelectionStageInput = { title: string; detail: string; days: string };
 export type SelectionStage = { title: string; detail: string | null; days: number | null };
@@ -126,6 +127,8 @@ export type JobPostingInput = {
   studyField: string;
   experience: string;
   requiredDocuments: string[];
+  cvRequirement: DocumentRequirementInput;
+  portfolioRequirement: DocumentRequirementInput;
   skills: string[];
   requirements: string;
   preferredQualifications: string;
@@ -158,6 +161,8 @@ export type ValidJobPosting = {
   studyField: string | null;
   experience: string;
   requiredDocuments: string[];
+  cvRequirement: DocumentRequirementInput;
+  portfolioRequirement: DocumentRequirementInput;
   skills: string[];
   requirements: string;
   preferredQualifications: string | null;
@@ -268,11 +273,14 @@ export function validateJobPosting(
     return fail(3, "Pilih pengalaman kerja.");
   }
   const requiredDocuments = [...new Set(input.requiredDocuments)];
-  if (requiredDocuments.length === 0) {
-    return fail(3, "Pilih minimal satu dokumen yang dibutuhkan dari pelamar.");
-  }
   if (requiredDocuments.some((document) => !includes(REQUIRED_DOCUMENTS, document))) {
     return fail(3, "Pilihan dokumen tidak valid.");
+  }
+  if (input.cvRequirement !== "REQUIRED" && input.cvRequirement !== "OPTIONAL") {
+    return fail(3, "Atur status CV sebagai wajib atau opsional.");
+  }
+  if (input.portfolioRequirement !== "REQUIRED" && input.portfolioRequirement !== "OPTIONAL") {
+    return fail(3, "Atur status portofolio sebagai wajib atau opsional.");
   }
   const requirements = input.requirements.trim();
   if (requirements.length < 10) return fail(3, "Isi persyaratan wajib minimal 10 karakter.");
@@ -325,22 +333,6 @@ export function validateJobPosting(
     return fail(4, "Batas waktu lamaran tidak boleh sebelum hari ini.");
   }
   const selectionStages: SelectionStage[] = [];
-  for (const stage of input.selectionStages) {
-    const title = stage.title.trim();
-    const detail = stage.detail.trim();
-    const daysText = stage.days.trim();
-    if (!title && !detail && !daysText) continue;
-    if (!title) return fail(4, "Setiap tahapan seleksi wajib punya nama.");
-    if (title.length > 100) return fail(4, "Nama tahapan seleksi maksimal 100 karakter.");
-    if (detail.length > 200) return fail(4, "Keterangan tahapan seleksi maksimal 200 karakter.");
-    const days = daysText ? Number(daysText) : null;
-    if (days !== null && (!Number.isInteger(days) || days < 0 || days > 365)) {
-      return fail(4, "Perkiraan hari tahapan seleksi harus angka 0–365.");
-    }
-    selectionStages.push({ title, detail: detail || null, days });
-  }
-  if (selectionStages.length === 0) return fail(4, "Isi minimal satu tahapan seleksi.");
-  if (selectionStages.length > 10) return fail(4, "Tahapan seleksi maksimal 10.");
 
   if (!input.integrityAccepted) {
     return fail(4, "Centang pernyataan integritas sebelum mempublikasikan.");
@@ -365,6 +357,8 @@ export function validateJobPosting(
       studyField: studyField || null,
       experience: input.experience,
       requiredDocuments,
+      cvRequirement: input.cvRequirement,
+      portfolioRequirement: input.portfolioRequirement,
       skills,
       requirements,
       preferredQualifications: preferredQualifications || null,

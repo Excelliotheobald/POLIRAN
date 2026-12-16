@@ -16,10 +16,7 @@ type MyApplication = {
 const STATUS_OPTIONS = [
   { value: "SUBMITTED", label: "Baru masuk" },
   { value: "REVIEWED", label: "Sudah ditinjau" },
-  { value: "SHORTLISTED", label: "Seleksi berkas" },
-  { value: "INTERVIEW", label: "Wawancara" },
   { value: "ACCEPTED", label: "Diterima" },
-  { value: "HIRED", label: "Sudah bekerja" },
   { value: "REJECTED", label: "Ditolak" },
 ] as const;
 
@@ -182,6 +179,11 @@ export default function LamaranSayaPage() {
               {application.coverNote ? (
                 <p className="mt-3 whitespace-pre-line rounded-lg bg-slate-50 p-3 text-sm leading-relaxed text-slate-600">
                   {application.coverNote}
+                </p>
+              ) : null}
+              {application.status === "ACCEPTED" ? (
+                <p className="mt-3 rounded-lg border border-emerald-100 bg-emerald-50 p-3 text-sm leading-relaxed text-emerald-800">
+                  Lamaran Anda disetujui perusahaan. Perusahaan akan menghubungi Anda melalui nomor telepon yang terdaftar untuk proses selanjutnya di luar website.
                 </p>
               ) : null}
             </li>

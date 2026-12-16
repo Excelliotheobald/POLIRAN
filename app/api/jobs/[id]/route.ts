@@ -31,6 +31,8 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       education: true,
       studyField: true,
       documents: true,
+      cvRequirement: true,
+      portfolioRequirement: true,
       skills: true,
       mandatoryRequirements: true,
       optionalRequirements: true,

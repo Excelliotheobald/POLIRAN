@@ -316,6 +316,14 @@ export default function ProfilPelamarPage() {
     .toUpperCase()
     .slice(0, 2);
 
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      router.back();
+    } else {
+      router.push("/");
+    }
+  };
+
   return (
     <main className="min-h-screen flex flex-col bg-[#f4f7fb] relative overflow-x-hidden">
       <PoliranStrip />
@@ -333,14 +341,15 @@ export default function ProfilPelamarPage() {
         
 
 <div className="w-full px-4 sm:px-6 py-4">
-  <Link
-            aria-label="Kembali ke Beranda"
+  <button
+            type="button"
+            aria-label="Kembali ke halaman sebelumnya"
             className="inline-flex min-h-11 w-11 items-center justify-center gap-2 rounded-full border border-slate-200 bg-white px-0 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors duration-150 hover:border-slate-300 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 focus-visible:ring-offset-2 sm:w-auto sm:px-4"
-    href="/"
+            onClick={handleBack}
   >
             <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-            <span className="hidden sm:inline">Kembali ke Beranda</span>
-  </Link>
+            <span className="hidden sm:inline">Kembali</span>
+  </button>
 </div>
 
 

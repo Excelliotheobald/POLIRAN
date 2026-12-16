@@ -23,7 +23,8 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<{ name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null } | null>(null);
+  const [user, setUser] = useState<{ id: string; name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null } | null>(null);
+  const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [newApplicantCount, setNewApplicantCount] = useState(0);
 
@@ -32,7 +33,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       .then((res) => res.json())
       .then((data) => {
         if (data.user) {
-          setUser({ name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
+          setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
           const isPelamarPath = pathname.startsWith("/dashboard/pelamar");
           const isPerusahaanPath = pathname.startsWith("/dashboard/perusahaan");
           if (isPelamarPath && data.user.role !== "JOB_SEEKER") {
@@ -64,7 +65,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
         .then((res) => res.json())
         .then((data) => {
           if (data.user) {
-            setUser({ name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
+            setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
           }
         })
         .catch(() => {});
@@ -72,6 +73,27 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("poliran-profile-updated", reloadUser);
     return () => window.removeEventListener("poliran-profile-updated", reloadUser);
   }, []);
+
+  useEffect(() => {
+    if (!user?.id || user.role !== "JOB_SEEKER") return;
+
+    const photoKey = `poliran-profile-photo-${user.id}`;
+    const syncPhoto = () => {
+      try {
+        setProfilePhoto(window.localStorage.getItem(photoKey));
+      } catch {
+        setProfilePhoto(null);
+      }
+    };
+
+    syncPhoto();
+    window.addEventListener("storage", syncPhoto);
+    window.addEventListener("profile-photo-updated", syncPhoto);
+    return () => {
+      window.removeEventListener("storage", syncPhoto);
+      window.removeEventListener("profile-photo-updated", syncPhoto);
+    };
+  }, [user?.id, user?.role]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
@@ -83,9 +105,12 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8fafc]">
-        <div className="fixed inset-x-0 top-0 z-50 h-16 bg-[#0A192F] border-b border-slate-800" />
-      </div>
+      <>
+        <div className="min-h-screen bg-[#f8fafc]">
+          <div className="fixed inset-x-0 top-0 z-50 h-16 bg-[#0A192F] border-b border-slate-800" />
+        </div>
+        <div hidden>{children}</div>
+      </>
     );
   }
 
@@ -111,7 +136,18 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
           <p className="truncate text-[13px] font-bold text-[#142540] sm:hidden">{pageTitle}</p>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex"><div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#142540] text-white"><Building2 className="h-4 w-4" /></div><div className="min-w-0"><p className="max-w-[180px] truncate text-[11px] font-semibold">{primaryAccountName || "Pengguna"}</p><p className="max-w-[180px] truncate text-[10px] text-slate-500">{accountSubtitle}</p></div></div>
+          <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#142540] text-white">
+              {isPelamar && profilePhoto ? (
+                <img src={profilePhoto} alt={`Foto profil ${primaryAccountName || "pelamar"}`} className="h-full w-full object-cover" />
+              ) : isPelamar ? (
+                <User className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Building2 className="h-4 w-4" aria-hidden="true" />
+              )}
+            </div>
+            <div className="hidden min-w-0 sm:block"><p className="max-w-[180px] truncate text-[11px] font-semibold">{primaryAccountName || "Pengguna"}</p><p className="max-w-[180px] truncate text-[10px] text-slate-500">{accountSubtitle}</p></div>
+          </div>
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition-colors md:hidden"

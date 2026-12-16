@@ -7,6 +7,16 @@ function unauthorized() {
   return NextResponse.json({ error: "Sesi tidak ditemukan. Silakan masuk kembali." }, { status: 401 });
 }
 
+function parseUpload(value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const upload = value as Record<string, unknown>;
+  const name = typeof upload.name === "string" ? upload.name.trim().slice(0, 160) : "";
+  const dataUrl = typeof upload.dataUrl === "string" ? upload.dataUrl : "";
+  if (!name || !/^data:application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document);base64,/i.test(dataUrl)) return null;
+  if (dataUrl.length > 7_000_000) return null;
+  return { name, dataUrl };
+}
+
 const applicantSelect = {
   id: true,
   name: true,
@@ -109,15 +119,20 @@ export async function POST(request: Request) {
     );
   }
 
+  const cvFile = parseUpload(body.cvFile);
+  const portfolioFile = parseUpload(body.portfolioFile);
   const job = await prisma.jobVacancy.findFirst({
     where: {
       id: jobId,
       status: "PUBLISHED",
       OR: [{ deadline: null }, { deadline: { gte: startOfTodayForDateColumn() } }],
     },
-    select: { id: true },
+    select: { id: true, cvRequirement: true, portfolioRequirement: true },
   });
   if (!job) return NextResponse.json({ error: "Lowongan tidak ditemukan atau sudah ditutup." }, { status: 404 });
+  if (job.cvRequirement === "REQUIRED" && !cvFile) return NextResponse.json({ error: "CV / Resume wajib diunggah." }, { status: 400 });
+  if (job.portfolioRequirement === "REQUIRED" && !portfolioFile) return NextResponse.json({ error: "Portofolio wajib diunggah." }, { status: 400 });
+  if ((body.cvFile && !cvFile) || (body.portfolioFile && !portfolioFile)) return NextResponse.json({ error: "Format berkas harus PDF, DOC, atau DOCX dan maksimal 5 MB." }, { status: 400 });
 
   const existing = await prisma.jobApplication.findUnique({
     where: { jobId_applicantId: { jobId, applicantId: user.id } },
@@ -128,7 +143,15 @@ export async function POST(request: Request) {
 
   const [application] = await prisma.$transaction([
     prisma.jobApplication.create({
-      data: { jobId, applicantId: user.id, coverNote: coverNote || null },
+      data: {
+        jobId,
+        applicantId: user.id,
+        coverNote: coverNote || null,
+        cvFileName: cvFile?.name ?? null,
+        cvFileUrl: cvFile?.dataUrl ?? null,
+        portfolioFileName: portfolioFile?.name ?? null,
+        portfolioFileUrl: portfolioFile?.dataUrl ?? null,
+      },
     }),
     prisma.jobVacancy.update({ where: { id: jobId }, data: { applicantsCount: { increment: 1 } } }),
   ]);

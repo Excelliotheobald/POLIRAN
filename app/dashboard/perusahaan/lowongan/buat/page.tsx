@@ -34,7 +34,6 @@ import {
   X,
 } from "lucide-react";
 import {
-  DEFAULT_SELECTION_STAGES,
   DESCRIPTION_MAX,
   DESCRIPTION_MIN,
   EDUCATION_LEVELS,
@@ -89,6 +88,8 @@ const EMPTY_FORM: JobPostingInput = {
   studyField: "",
   experience: "",
   requiredDocuments: ["CV / Resume"],
+  cvRequirement: "REQUIRED",
+  portfolioRequirement: "REQUIRED",
   skills: [],
   requirements: "",
   preferredQualifications: "",
@@ -100,7 +101,7 @@ const EMPTY_FORM: JobPostingInput = {
   fixedSalary: "",
   salaryPeriod: "Per Bulan",
   deadline: "",
-  selectionStages: DEFAULT_SELECTION_STAGES.map((stage) => ({ ...stage })),
+  selectionStages: [],
   integrityAccepted: false,
 };
 const EMPTY_FORM_JSON = JSON.stringify(EMPTY_FORM);
@@ -113,7 +114,6 @@ function jobToForm(job: Record<string, unknown>): JobPostingInput {
   const amount = (value: unknown) => (typeof value === "number" ? String(value) : "");
   const rawMode = text(job.salaryMode).toLowerCase();
   const salaryMode = (["range", "fixed", "negotiable"].includes(rawMode) ? rawMode : "range") as JobPostingInput["salaryMode"];
-  const stages = Array.isArray(job.selectionStages) ? job.selectionStages : [];
   const deadline = text(job.deadline).slice(0, 10);
 
   return {
@@ -133,6 +133,8 @@ function jobToForm(job: Record<string, unknown>): JobPostingInput {
     studyField: text(job.studyField),
     experience: text(job.experience),
     requiredDocuments: list(job.documents).length > 0 ? list(job.documents) : ["CV / Resume"],
+    cvRequirement: text(job.cvRequirement) === "OPTIONAL" ? "OPTIONAL" : "REQUIRED",
+    portfolioRequirement: text(job.portfolioRequirement) === "OPTIONAL" ? "OPTIONAL" : "REQUIRED",
     skills: list(job.skills),
     requirements: text(job.mandatoryRequirements),
     preferredQualifications: text(job.optionalRequirements),
@@ -144,17 +146,7 @@ function jobToForm(job: Record<string, unknown>): JobPostingInput {
     fixedSalary: amount(job.fixedSalary) || amount(job.minimumSalary),
     salaryPeriod: text(job.salaryPeriod) || "Per Bulan",
     deadline,
-    selectionStages:
-      stages.length > 0
-        ? stages.map((stage) => {
-            const item = (stage ?? {}) as Record<string, unknown>;
-            return {
-              title: text(item.title),
-              detail: text(item.detail),
-              days: typeof item.days === "number" ? String(item.days) : text(item.days),
-            };
-          })
-        : DEFAULT_SELECTION_STAGES.map((stage) => ({ ...stage })),
+    selectionStages: [],
     integrityAccepted: false,
   };
 }
@@ -474,15 +466,6 @@ export default function CreateJobPage() {
       update("skills", [...form.skills, skill]);
     }
     setSkillInput("");
-  };
-
-  const updateStage = (index: number, key: "title" | "detail" | "days", value: string) => {
-    setForm((current) => ({
-      ...current,
-      selectionStages: current.selectionStages.map((stage, stageIndex) =>
-        stageIndex === index ? { ...stage, [key]: value } : stage,
-      ),
-    }));
   };
 
   // Only validates the steps before `nextStep`; later steps are not filled in yet.
@@ -859,9 +842,29 @@ export default function CreateJobPage() {
                   {EXPERIENCE_LEVELS.map((option) => <option key={option}>{option}</option>)}
                 </SelectField>
                 <fieldset>
-                  <legend className={smallLabelClass}>Dokumen yang Dibutuhkan dari Pelamar <span className="text-rose-500">*</span></legend>
+                  <legend className={smallLabelClass}>Dokumen tambahan dari pelamar <span className="font-normal text-slate-400">(opsional)</span></legend>
                   <div className="grid grid-cols-2 gap-2">
                     {REQUIRED_DOCUMENTS.map((document) => <CheckOption key={document} label={document} checked={form.requiredDocuments.includes(document)} onChange={(checked) => toggleInList("requiredDocuments", document, checked)} />)}
+                  </div>
+                </fieldset>
+                <fieldset className="sm:col-span-2">
+                  <legend className={smallLabelClass}>Form upload lamaran</legend>
+                  <p className="mb-3 text-[10px] leading-relaxed text-slate-500">CV dan portofolio selalu tersedia di formulir lamaran. Atur apakah masing-masing wajib diisi atau boleh dilewati.</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <span className="block text-[11px] font-semibold text-slate-700">CV / Resume</span>
+                      <select value={form.cvRequirement} onChange={(event) => update("cvRequirement", event.target.value as JobPostingInput["cvRequirement"])} className={`${selectClass} mt-2`}>
+                        <option value="REQUIRED">Wajib diunggah</option>
+                        <option value="OPTIONAL">Opsional</option>
+                      </select>
+                    </label>
+                    <label className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+                      <span className="block text-[11px] font-semibold text-slate-700">Portofolio</span>
+                      <select value={form.portfolioRequirement} onChange={(event) => update("portfolioRequirement", event.target.value as JobPostingInput["portfolioRequirement"])} className={`${selectClass} mt-2`}>
+                        <option value="REQUIRED">Wajib diunggah</option>
+                        <option value="OPTIONAL">Opsional</option>
+                      </select>
+                    </label>
                   </div>
                 </fieldset>
               </div>
@@ -968,7 +971,7 @@ export default function CreateJobPage() {
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-5">
             <section className={cardClass}>
-              <div className="mb-5 flex items-start gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><CalendarDays className="h-4 w-4" /></div><div><h2 className="text-[14px] font-bold text-[#142540]">Waktu &amp; Alur Rekrutmen</h2><p className="mt-1 text-[11px] text-slate-500">Tentukan masa penerimaan dan tahapan seleksi kandidat.</p></div></div>
+              <div className="mb-5 flex items-start gap-3"><div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><CalendarDays className="h-4 w-4" /></div><div><h2 className="text-[14px] font-bold text-[#142540]">Waktu Penerimaan Lamaran</h2><p className="mt-1 text-[11px] text-slate-500">Tentukan masa penerimaan lamaran. Peninjauan pelamar dilakukan langsung oleh perusahaan.</p></div></div>
               <label htmlFor="application-deadline" className={smallLabelClass}>Batas Waktu Penerimaan Lamaran <span className="text-rose-500">*</span></label>
               <div className="relative max-w-sm"><input id="application-deadline" type="date" value={form.deadline} min={todayInJakarta()} onChange={(event) => update("deadline", event.target.value)} className={inputClass} /></div>
               <p className="mt-2 flex items-center gap-1.5 text-[10px] text-slate-500">
@@ -980,27 +983,7 @@ export default function CreateJobPage() {
                     : `Lowongan aktif ${remainingDays === 0 ? "sampai akhir hari ini" : `selama ${remainingDays} hari lagi`}. Setelah tanggal tersebut, pendaftaran ditutup otomatis.`}
               </p>
 
-              <div className="mt-6">
-                <h3 className="text-[12px] font-bold text-[#142540]">Tahapan Seleksi Pelamar <span className="text-rose-500">*</span></h3>
-                <p className="mt-1 text-[10px] text-slate-500">Urutkan tahapan seleksi. Perkiraan hari dihitung sejak lamaran masuk (H+).</p>
-                <div className="mt-4 space-y-3">
-                  {form.selectionStages.map((stage, index) => (
-                    <div key={`stage-${index}`} className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3">
-                      <span className={`mt-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${index === 0 ? "bg-[#142540] text-[#fbbf24]" : "bg-white text-slate-500 ring-1 ring-slate-200"}`}>{index + 1}</span>
-                      <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_90px]">
-                        <input value={stage.title} onChange={(event) => updateStage(index, "title", event.target.value)} maxLength={100} placeholder="Nama tahapan" aria-label={`Nama tahapan ${index + 1}`} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-[11px] font-semibold text-slate-800 outline-none focus:border-[#fbbf24]" />
-                        <input value={stage.detail} onChange={(event) => updateStage(index, "detail", event.target.value)} maxLength={200} placeholder="Keterangan (opsional)" aria-label={`Keterangan tahapan ${index + 1}`} className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-[11px] text-slate-600 outline-none focus:border-[#fbbf24]" />
-                        <div className="flex h-10 items-center rounded-lg border border-slate-200 bg-white focus-within:border-[#fbbf24]">
-                          <span className="pl-2.5 text-[10px] font-bold text-slate-400">H+</span>
-                          <input type="number" min="0" max="365" value={stage.days} onChange={(event) => updateStage(index, "days", event.target.value)} aria-label={`Perkiraan hari tahapan ${index + 1}`} className="h-full w-full min-w-0 bg-transparent px-1.5 text-[11px] outline-none" />
-                        </div>
-                      </div>
-                      <button type="button" onClick={() => update("selectionStages", form.selectionStages.filter((_, stageIndex) => stageIndex !== index))} disabled={form.selectionStages.length <= 1} aria-label={`Hapus tahapan ${index + 1}`} className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-30"><Trash2 className="h-4 w-4" /></button>
-                    </div>
-                  ))}
-                </div>
-                <button type="button" onClick={() => update("selectionStages", [...form.selectionStages, { title: "", detail: "", days: "" }])} disabled={form.selectionStages.length >= 10} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 py-3 text-[11px] font-bold text-[#142540] transition hover:border-amber-300 hover:bg-amber-50 disabled:opacity-50"><Plus className="h-4 w-4" /> Tambah Tahapan Seleksi</button>
-              </div>
+              <div className="mt-6 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-[11px] leading-relaxed text-blue-900">Tidak ada tahapan seleksi otomatis. Perusahaan meninjau profil dan berkas setiap pelamar, lalu mengubah status lamaran jika sudah mengambil keputusan.</div>
             </section>
 
             <section className={cardClass}>
@@ -1029,7 +1012,7 @@ export default function CreateJobPage() {
 
           <aside className="space-y-4 xl:sticky xl:top-24">
             <JobPreviewCard form={form} companyName={companyName} />
-            <section className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4"><p className="text-[10px] font-bold text-amber-950">Sebelum dipublikasikan</p><p className="mt-1 text-[9px] leading-relaxed text-amber-900/70">Periksa kembali tanggal, tahapan seleksi, dan skema gaji yang akan dilihat kandidat.</p></section>
+            <section className="rounded-2xl border border-amber-100 bg-amber-50/70 p-4"><p className="text-[10px] font-bold text-amber-950">Sebelum dipublikasikan</p><p className="mt-1 text-[9px] leading-relaxed text-amber-900/70">Periksa kembali tanggal, aturan upload dokumen, dan skema gaji yang akan dilihat kandidat.</p></section>
           </aside>
         </div>
       ) : null}

@@ -429,7 +429,7 @@ export default function LengkapiProfilPage() {
 
             <LocationPicker onLocationSelect={handleLocationSelect} />
 
-            <div className="mt-5 sm:mt-6 grid grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4">
+            <div className="mt-5 sm:mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 mb-3 sm:mb-4">
               {/* Provinsi */}
               <div className="space-y-1.5">
                 <label className="block text-xs sm:text-sm font-semibold text-on-surface" htmlFor="dom-provinsi">
@@ -484,7 +484,7 @@ export default function LengkapiProfilPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:gap-4 mb-3 sm:mb-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 mb-3 sm:mb-4">
               {/* Kecamatan */}
               <div className="space-y-1.5">
                 <label className="block text-xs sm:text-sm font-semibold text-on-surface" htmlFor="dom-kecamatan">

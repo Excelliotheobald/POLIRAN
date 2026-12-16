@@ -41,13 +41,6 @@ const SERVICE_CATEGORIES: ServiceCategory[] = [
       "flex items-center space-x-4 p-2 pt-3 sm:pt-0 sm:px-4",
   },
   {
-    icon: "fa-solid fa-graduation-cap",
-    title: "Pelatihan",
-    description: "Tingkatkan keterampilan Anda",
-    itemClassName:
-      "flex items-center space-x-4 p-2 pt-4 sm:pt-0 sm:px-4",
-  },
-  {
     icon: "fa-solid fa-users",
     title: "Pencari Kerja",
     description: "Daftarkan diri dengan mudah",
@@ -112,31 +105,32 @@ function HeroSection({
     <section
       data-purpose="hero-banner"
       id="beranda"
-      className="relative bg-[#0f1f38] text-white min-h-[580px] lg:min-h-[640px] flex items-center overflow-hidden"
+      className="relative flex min-h-[540px] items-center overflow-hidden bg-[#0f1f38] text-white sm:min-h-[580px] lg:min-h-[640px]"
     >
       {/* Background Image with Realistic Polrestabes Exterior Backdrop */}
       <div className="absolute inset-0 z-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           alt="Gedung Polrestabes Semarang"
-          className="w-full h-full object-cover lg:object-[65%_50%] opacity-100 mix-blend-luminosity scale-100 translate-x-130"
+          className="h-full w-full translate-x-0 scale-100 object-cover object-[62%_50%] opacity-100 mix-blend-luminosity sm:translate-x-130 sm:object-[65%_50%]"
+          fetchPriority="high"
           src="/polres.jpg"
         />
         <div className="absolute inset-0 hero-bg-overlay" />
       </div>
 
       {/* Hero Content Container */}
-      <div className="relative z-10 max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 pt-30 pb-16 lg:pt-40 lg:pb-24 w-full">
+      <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 pb-14 pt-28 sm:px-4 sm:pb-16 sm:pt-30 lg:px-5 lg:pb-24 lg:pt-40">
         <div className="max-w-2xl">
           {/* Headline Title */}
-          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] mb-2">
+          <h1 className="mb-2 text-4xl font-extrabold leading-[1.15] tracking-tight sm:text-5xl lg:text-6xl">
             <span className="text-white tracking-wider">POLIRAN</span>
           </h1>
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white mb-4">
+          <h2 className="mb-4 text-[clamp(1.35rem,5vw,1.875rem)] font-bold tracking-tight text-white sm:text-3xl lg:text-4xl">
             Polisi Peduli Pengangguran
           </h2>
           {/* Subheadline */}
-          <p className="text-base sm:text-lg text-slate-300 font-normal mb-8 leading-relaxed max-w-xl">
+          <p className="mb-7 max-w-xl text-base font-normal leading-relaxed text-slate-300 sm:mb-8 sm:text-lg">
             Bersama Polri, wujudkan kesempatan kerja untuk masa depan yang lebih
             baik.
           </p>
@@ -145,7 +139,7 @@ function HeroSection({
           <form
             data-purpose="job-search-input"
             onSubmit={onSearch}
-            className="bg-white rounded-full p-1.5 sm:p-2 pl-5 sm:pl-6 flex items-center justify-between max-w-xl hero-search-shadow"
+            className="hero-search-shadow flex w-full items-center justify-between gap-2 rounded-2xl bg-white p-2 pl-4 sm:gap-3 sm:rounded-full sm:py-2 sm:pl-6"
           >
             <div className="flex items-center space-x-3 flex-1 min-w-0">
               <i className="fa-solid fa-magnifying-glass text-slate-400 text-sm" />
@@ -153,15 +147,16 @@ function HeroSection({
                 id="job-search"
                 name="q"
                 type="text"
+                aria-label="Cari lowongan pekerjaan"
                 value={query}
                 onChange={(event) => onQueryChange(event.target.value)}
-                className="w-full text-slate-800 placeholder-slate-400 text-sm border-0 focus:ring-0 focus:outline-none bg-transparent"
+                className="min-h-11 w-full min-w-0 border-0 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-0"
                 placeholder="Cari lowongan pekerjaan..."
               />
             </div>
             <button
               type="submit"
-              className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs sm:text-sm px-6 sm:px-7 py-2.5 sm:py-3 rounded-full flex items-center space-x-2 transition-all shadow-sm"
+              className="flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 text-xs font-bold text-slate-950 shadow-sm transition-colors hover:bg-amber-600 active:bg-amber-700 sm:rounded-full sm:px-7 sm:text-sm"
             >
               <i className="fa-solid fa-magnifying-glass text-xs" />
               <span>Cari</span>
@@ -169,15 +164,14 @@ function HeroSection({
           </form>
 
           {/* Trending Keywords */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs sm:text-sm text-slate-300 font-medium">
-            <span className="flex items-center text-amber-400 font-semibold mr-1">
+          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-300 sm:text-sm">
+            <span className="mr-1 flex min-h-10 items-center font-semibold text-amber-400">
               <i className="fa-solid fa-fire text-amber-500 mr-1.5" /> Trending:
             </span>
-            {TRENDING_KEYWORDS.map((keyword, index) => (
+            {TRENDING_KEYWORDS.map((keyword) => (
               <Fragment key={keyword}>
-                {index > 0 && <span className="text-slate-500">|</span>}
                 <a
-                  className="hover:text-amber-300 transition-colors"
+                  className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-3 transition-colors hover:border-amber-400/70 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
                   href="#lowongan"
                   onClick={() => onTrendingSelect(keyword)}
                 >
@@ -201,20 +195,20 @@ function QuickAccessBanner() {
   return (
     <section
       data-purpose="service-category-cards"
-      className="relative z-20 -mt-10 sm:-mt-14 max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5"
+      className="relative z-20 -mt-8 mx-auto max-w-[1440px] px-4 sm:-mt-14 sm:px-4 lg:px-5"
     >
-      <div className="bg-white rounded-2xl shadow-card-float border border-slate-100 p-4 sm:p-6 lg:p-7">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-100">
+      <div className="rounded-2xl border border-slate-100 bg-white p-4 shadow-card-float sm:p-6 lg:p-7">
+        <div className="grid grid-cols-1 divide-y divide-slate-100 sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-3 lg:gap-4">
           {SERVICE_CATEGORIES.map((category) => (
-            <div key={category.title} className={category.itemClassName}>
-              <div className="text-slate-900 flex items-center justify-center">
-                <i className={`${category.icon} text-4xl`} />
+            <div key={category.title} className={`${category.itemClassName} w-full min-w-0 sm:justify-center`}>
+              <div className="flex items-center justify-center text-slate-900">
+                <i className={`${category.icon} text-4xl sm:text-3xl`} />
               </div>
               <div>
-                <h3 className="font-bold text-slate-900 text-sm">
+                <h3 className="text-sm font-bold text-slate-900">
                   {category.title}
                 </h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="mt-0.5 text-xs text-slate-500">
                   {category.description}
                 </p>
               </div>
@@ -274,7 +268,7 @@ function LowonganTerbaruSection({ query, access }: { query: string; access: View
     <section
       data-purpose="latest-job-listings"
       id="lowongan"
-      className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 py-14 scroll-mt-20"
+      className="mx-auto max-w-[1440px] scroll-mt-20 px-4 py-10 sm:px-4 sm:py-14 lg:px-5"
     >
       {/* Section Header */}
       <div className="flex items-center justify-between gap-4 mb-7">
@@ -294,7 +288,7 @@ function LowonganTerbaruSection({ query, access }: { query: string; access: View
       </div>
 
       {/* Job Cards Grid & Promo Card */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         {visibleJobs.map((job) => (
           <JobCard
             key={job.id}
@@ -344,7 +338,7 @@ function LowonganTerbaruSection({ query, access }: { query: string; access: View
         <div
           data-purpose="promo-card"
           id="tentang"
-          className="promo-card-bg text-white rounded-2xl p-6 relative overflow-hidden flex flex-col justify-between shadow-lg"
+          className="promo-card-bg relative flex min-h-44 flex-col justify-between overflow-hidden rounded-2xl p-5 text-white shadow-lg sm:p-6"
         >
           {/* Background Subtle Officer Silhouette Overlay */}
           <div className="absolute right-0 bottom-0 opacity-15 pointer-events-none transform translate-x-4 translate-y-2">
@@ -355,7 +349,7 @@ function LowonganTerbaruSection({ query, access }: { query: string; access: View
               Wujudkan Karier Lebih Baik Bersama POLIRAN
             </h3>
             <p className="text-xs text-slate-300 mt-2 leading-relaxed font-normal">
-              Dapatkan informasi lowongan, pelatihan, dan berbagai program
+              Dapatkan informasi lowongan, dan berbagai program
               ketenagakerjaan dari Polrestabes.
             </p>
           </div>
@@ -375,7 +369,7 @@ function ProgramUnggulanSection() {
     <section
       data-purpose="featured-programs"
       id="pelatihan"
-      className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 pb-16 scroll-mt-20"
+      className="mx-auto max-w-[1440px] scroll-mt-20 px-4 pb-12 sm:px-4 sm:pb-16 lg:px-5"
     >
       {/* Section Header */}
       <div className="flex items-center space-x-3 mb-7">
@@ -386,12 +380,12 @@ function ProgramUnggulanSection() {
       </div>
 
       {/* Feature Grid Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
         {FEATURED_PROGRAMS.map((program) => (
           <div
             key={program.title}
             id={program.id}
-            className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-md transition"
+            className="min-w-0 rounded-2xl border border-slate-100 bg-white p-5 shadow-sm transition hover:shadow-md sm:p-6"
           >
             <div className={program.iconWrapClassName}>
               <i className={program.icon} />

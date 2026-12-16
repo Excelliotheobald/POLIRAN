@@ -198,6 +198,26 @@ function MainHeader() {
   }, [dropdownOpen, mobileMenuOpen, closeDropdown, closeMobileMenu]);
 
   useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 1024px)");
+    if (desktopQuery.matches) return;
+
+    const previousOverflow = document.body.style.overflow;
+    const closeMenuOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setMobileMenuOpen(false);
+    };
+
+    document.body.style.overflow = "hidden";
+    desktopQuery.addEventListener("change", closeMenuOnDesktop);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      desktopQuery.removeEventListener("change", closeMenuOnDesktop);
+    };
+  }, [mobileMenuOpen]);
+
+  useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -214,9 +234,11 @@ function MainHeader() {
   };
 
   const headerBg = isHomePage
-    ? scrolled
-      ? "bg-[#0f1f38]/95 backdrop-blur-lg border-b border-slate-700/40"
-      : "bg-transparent backdrop-blur-0 border-b border-transparent"
+    ? mobileMenuOpen
+      ? "bg-[#0f1f38] border-b border-slate-700/40"
+      : scrolled
+        ? "bg-[#0f1f38]/95 backdrop-blur-lg border-b border-slate-700/40"
+        : "bg-transparent backdrop-blur-0 border-b border-transparent"
     : "bg-[#0A192F] border-b border-slate-800";
 
   const navLinkClass = (isActive: boolean) =>
@@ -265,7 +287,7 @@ function MainHeader() {
       <div className="max-w-[1440px] mx-auto px-3 sm:px-4 lg:px-5 h-20 flex items-center justify-between">
         {/* Brand Logo & Identity */}
         <Link
-          className="flex items-center gap-3 flex-shrink-0"
+          className="flex flex-shrink-0 items-center gap-3"
           href="/"
           aria-label="POLIRAN - Kembali ke beranda"
         >
@@ -282,11 +304,11 @@ function MainHeader() {
               isHomePage ? "bg-white/40" : "bg-white/20"
             } hidden sm:block`}
           />
-          <div className="flex flex-col justify-center h-10 hidden sm:flex">
-            <span className="text-lg font-extrabold tracking-wider text-white leading-none">
+          <div className="flex h-10 min-w-0 flex-col justify-center">
+            <span className="text-base font-extrabold leading-none tracking-wider text-white sm:text-lg">
               POLIRAN
             </span>
-            <span className="text-[10px] font-medium text-slate-300 tracking-wide mt-0.5">
+            <span className="mt-0.5 hidden text-[10px] font-medium tracking-wide text-slate-300 sm:block">
               Polisi Peduli Pengangguran
             </span>
           </div>
@@ -313,7 +335,7 @@ function MainHeader() {
         </nav>
 
         {/* Right Action CTA Buttons - Desktop */}
-        <div className="hidden lg:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-6">
           {user ? (
             <div className="relative user-menu" ref={dropdownRef}>
               <button
@@ -396,13 +418,13 @@ function MainHeader() {
           ) : (
             <>
               <Link
-                className={`px-5 py-2.5 text-xs font-semibold rounded-full transition-all duration-150 min-h-[44px] flex items-center justify-center ${loginLinkClass}`}
+                className={`px-5 py-2.5 text-xs font-semibold rounded-full transition-all duration-150 min-h-[44px] flex items-center justify-center text-white border border-white/80 hover:bg-white/10 hover:border-white ${loginLinkClass}`}
                 href="/login"
               >
                 Masuk
               </Link>
               <Link
-                className={`px-5 py-2.5 text-xs font-semibold text-white rounded-full shadow-md flex items-center space-x-1.5 hover:shadow-lg transition-all duration-150 min-h-[44px] ${registerLinkClass}`}
+                className={`px-6 py-2.5 text-xs font-semibold rounded-full shadow-md flex items-center space-x-2 hover:shadow-lg transition-all duration-150 min-h-[44px] bg-[#0b172a] hover:bg-[#07101e] border border-slate-700`}
                 href="/register"
               >
                 <i className="fa-solid fa-user-plus text-[11px] text-white" aria-hidden="true" />
@@ -529,7 +551,7 @@ function MainHeader() {
               ) : (
                 <div className="space-y-3">
                   <Link
-                    className={`w-full px-4 py-3 text-base font-semibold rounded-lg text-center transition-colors min-h-[48px] ${loginLinkClass}`}
+                    className={`flex w-full min-h-[48px] items-center justify-center rounded-lg px-4 py-3 text-base font-semibold transition-colors ${loginLinkClass}`}
                     href="/login"
                     onClick={closeMobileMenu}
                   >

@@ -104,33 +104,33 @@ function Tooltip({ x, y, label, value, unit, color, visible }: { x: number; y: n
 }
 
 function EmploymentChart({ chartData }: { chartData: ChartData }) {
-  const svgRef = useRef<SVGSVGElement>(null);
+  const chartContainerRef = useRef<HTMLDivElement>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
   const [focusIndex, setFocusIndex] = useState<number | null>(null);
-  const [svgRect, setSvgRect] = useState<DOMRect | null>(null);
+  const [chartWidth, setChartWidth] = useState(900);
 
   useEffect(() => {
-    const svg = svgRef.current;
-    if (!svg) return;
-    const rect = svg.getBoundingClientRect();
-    setSvgRect(rect);
-    const onResize = () => setSvgRect(svg.getBoundingClientRect());
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const container = chartContainerRef.current;
+    if (!container) return;
+
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setChartWidth(Math.max(280, Math.round(entry.contentRect.width)));
+    });
+    observer.observe(container);
+    return () => observer.disconnect();
   }, []);
 
   const handleMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (!svgRect) return;
-    const rect = svgRect;
-    const x = e.clientX - rect.left;
-    const chartLeft = 90;
-    const chartRight = 930;
-    const chartWidth = chartRight - chartLeft;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (chartWidth / rect.width);
+    const chartLeft = Math.max(38, chartWidth * 0.09);
+    const chartRight = chartWidth - 12;
+    const plotWidth = chartRight - chartLeft;
     if (x < chartLeft || x > chartRight) {
       setHoverIndex(null);
       return;
     }
-    const ratio = (x - chartLeft) / chartWidth;
+    const ratio = (x - chartLeft) / plotWidth;
     const index = Math.round(ratio * (chartData.months.length - 1));
     setHoverIndex(Math.max(0, Math.min(chartData.months.length - 1, index)));
   };
@@ -152,27 +152,27 @@ function EmploymentChart({ chartData }: { chartData: ChartData }) {
   const activeIndex = focusIndex !== null ? focusIndex : hoverIndex;
   const showTooltip = activeIndex !== null;
 
-  const chartLeft = 90;
-  const chartRight = 930;
-  const chartTop = 60;
-  const chartBottom = 360;
-  const chartHeight = chartBottom - chartTop;
+  const chartHeight = Math.min(360, Math.max(260, chartWidth * 0.52));
+  const chartLeft = Math.max(38, chartWidth * 0.09);
+  const chartRight = chartWidth - 12;
+  const chartTop = 34;
+  const chartBottom = chartHeight - 38;
+  const plotHeight = chartBottom - chartTop;
 
   const getPointX = (index: number) => chartLeft + (index / (chartData.months.length - 1)) * (chartRight - chartLeft);
-  const getPointY = (value: number, minVal: number, maxVal: number) => chartBottom - ((value - minVal) / (maxVal - minVal)) * chartHeight;
+  const getPointY = (value: number, minVal: number, maxVal: number) => chartBottom - ((value - minVal) / (maxVal - minVal)) * plotHeight;
 
   const minVal = 0;
   const maxVal = 100;
 
   return (
-    <div className="overflow-x-auto">
-      <div className="relative min-w-[650px]" role="region" aria-label="Grafik tren penyerapan tenaga kerja TA 2026" tabIndex={0} onKeyDown={handleKeyDown} onBlur={handleBlur}>
+    <div ref={chartContainerRef} className="w-full min-w-0">
+      <div className="relative w-full min-w-0 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500" role="region" aria-label="Grafik tren penyerapan tenaga kerja TA 2026" tabIndex={0} onKeyDown={handleKeyDown} onBlur={handleBlur}>
         <svg
-          ref={svgRef}
-          viewBox="0 0 1000 450"
+          viewBox={`0 0 ${chartWidth} ${chartHeight}`}
           role="img"
-          aria-label="Grafik garis tren penyerapan tenaga kerja (merah) dan pencari kerja terdata (hijau) bulan Jan-Okt 2026"
-          className="h-auto w-full max-w-full"
+          aria-label={`Grafik garis tren penyerapan tenaga kerja (merah) dan pencari kerja terdata (hijau) bulan ${chartData.months[0]}-${chartData.months[chartData.months.length - 1]} 2026`}
+          className="block h-auto w-full"
           onMouseMove={handleMouseMove}
           onMouseLeave={handleMouseLeave}
           onFocus={() => setFocusIndex(0)}
@@ -284,8 +284,8 @@ function EmploymentChart({ chartData }: { chartData: ChartData }) {
           {/* Tooltip */}
           {showTooltip && activeIndex !== null && (
             <Tooltip
-              x={getPointX(activeIndex)}
-              y={getPointY(chartData.employment[activeIndex], minVal, maxVal) - 10}
+              x={Math.min(chartRight - 72, Math.max(chartLeft + 72, getPointX(activeIndex)))}
+              y={chartTop + 50}
               label={`Penyerapan: ${chartData.months[activeIndex]}`}
               value={chartData.employment[activeIndex].toFixed(1)}
               unit="%"
@@ -295,8 +295,8 @@ function EmploymentChart({ chartData }: { chartData: ChartData }) {
           )}
           {showTooltip && activeIndex !== null && (
             <Tooltip
-              x={getPointX(activeIndex)}
-              y={getPointY(chartData.seekers[activeIndex], minVal, maxVal) + 58}
+              x={Math.min(chartRight - 72, Math.max(chartLeft + 72, getPointX(activeIndex)))}
+              y={chartHeight - 4}
               label={`Pencari kerja: ${chartData.months[activeIndex]}`}
               value={chartData.seekers[activeIndex].toFixed(1)}
               unit="%"

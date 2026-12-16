@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { toast } from "sonner";
+import JobCreationStepper from "@/components/JobCreationStepper";
 import {
   ArrowLeft,
   ArrowRight,
@@ -59,7 +60,6 @@ import {
 type Step = 1 | 2 | 3 | 4;
 type CompanyInfo = { companyName: string; picName: string; picEmail: string | null; picPhone: string | null; isComplete: boolean };
 
-const STEPS = ["Informasi Pekerjaan", "Deskripsi & Tanggung Jawab", "Kualifikasi & Benefit", "Publikasi & Review"];
 const STEP_SUBTITLES: Record<Step, string> = {
   1: "Lengkapi informasi dasar untuk mulai mencari kandidat yang tepat.",
   2: "Jelaskan peran dan tanggung jawab posisi yang ditawarkan.",
@@ -248,34 +248,6 @@ function RupiahInput({ id, value, onChange }: { id: string; value: string; onCha
         className="h-full min-w-0 flex-1 rounded-r-xl bg-transparent px-3 text-[12px] font-semibold outline-none"
       />
     </div>
-  );
-}
-
-function Stepper({ step }: { step: Step }) {
-  return (
-    <section className="mb-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-card-float sm:p-5" aria-label="Tahapan pembuatan lowongan">
-      <ol className="grid min-w-[620px] grid-cols-4 gap-3">
-        {STEPS.map((label, index) => {
-          const number = index + 1;
-          const done = number < step;
-          const active = number === step;
-          return (
-            <li key={label} className="min-w-0">
-              <div className="flex items-center gap-2">
-                <span
-                  aria-current={active ? "step" : undefined}
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${done ? "bg-emerald-600 text-white" : active ? "bg-[#142540] text-[#fbbf24] ring-4 ring-amber-100" : "bg-slate-100 text-slate-400"}`}
-                >
-                  {done ? <Check className="h-4 w-4" /> : number}
-                </span>
-                <span className={`truncate text-[10px] font-semibold sm:text-[11px] ${active ? "text-[#142540]" : done ? "text-emerald-700" : "text-slate-400"}`}>{label}</span>
-              </div>
-              <div className={`ml-10 mt-2 h-1 rounded-full ${done ? "bg-emerald-500" : active ? "bg-[#142540]" : "bg-slate-100"}`} />
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 
@@ -690,7 +662,7 @@ export default function CreateJobPage() {
         </div>
       ) : null}
 
-      <Stepper step={step} />
+      <JobCreationStepper activeStep={step} />
 
       {step === 1 ? (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">

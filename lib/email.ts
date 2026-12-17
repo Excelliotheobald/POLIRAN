@@ -5,6 +5,8 @@ export type PasswordResetEmailPayload = {
   name: string;
   resetUrl: string;
   expiresInMinutes: number;
+  otpCode?: string;
+  otpExpiresInMinutes?: number;
 };
 
 export function isEmailConfigured(): boolean {
@@ -32,6 +34,8 @@ export function buildPasswordResetEmailContent({
   name,
   resetUrl,
   expiresInMinutes,
+  otpCode,
+  otpExpiresInMinutes = 10,
 }: Omit<PasswordResetEmailPayload, "to">): {
   subject: string;
   text: string;
@@ -40,6 +44,7 @@ export function buildPasswordResetEmailContent({
   const safeRecipientName = sanitizeHeaderValue(name) || "Pengguna POLIRAN";
   const escapedName = escapeHtml(safeRecipientName);
   const escapedResetUrl = escapeHtml(resetUrl);
+  const escapedOtpCode = otpCode ? escapeHtml(otpCode) : "";
 
   const subject = "Atur ulang kata sandi akun POLIRAN Anda";
 
@@ -51,6 +56,15 @@ export function buildPasswordResetEmailContent({
     "Buka tautan berikut untuk membuat kata sandi baru:",
     resetUrl,
     "",
+    ...(otpCode
+      ? [
+          "Atau masukkan kode OTP berikut di halaman Lupa Kata Sandi:",
+          otpCode,
+          "",
+          `Kode OTP berlaku selama ${otpExpiresInMinutes} menit dan hanya dapat digunakan satu kali. Jangan bagikan kode ini kepada siapa pun.`,
+          "",
+        ]
+      : []),
     `Penting: Tautan ini berlaku selama ${expiresInMinutes} menit dan hanya dapat digunakan satu kali.`,
     "Setelah kata sandi baru disimpan, seluruh sesi masuk Anda sebelumnya akan otomatis keluar.",
     "",
@@ -105,6 +119,20 @@ export function buildPasswordResetEmailContent({
                     </td>
                   </tr>
                 </table>
+                ${otpCode ? `
+                <p style="margin:0 0 10px 0;font-size:13px;line-height:1.55;color:#475569;">
+                  Atau masukkan kode OTP berikut di halaman Lupa Kata Sandi:
+                </p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 12px 0;">
+                  <tr>
+                    <td align="center" style="background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:14px 28px;">
+                      <span style="font-size:28px;font-weight:800;letter-spacing:0.35em;color:#132238;">${escapedOtpCode}</span>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:0 0 20px 0;font-size:13px;line-height:1.55;color:#475569;">
+                  Kode OTP berlaku selama <strong>${otpExpiresInMinutes} menit</strong> dan hanya dapat digunakan satu kali. Jangan bagikan kode ini kepada siapa pun.
+                </p>` : ""}
                 <div style="margin:0 0 20px 0;padding:12px 14px;background-color:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;line-height:1.55;color:#9a3412;">
                   Tautan ini berlaku selama <strong>${expiresInMinutes} menit</strong> dan hanya dapat digunakan satu kali. Setelah kata sandi diperbarui, seluruh sesi masuk sebelumnya akan keluar otomatis.
                 </div>
@@ -139,6 +167,8 @@ export async function sendPasswordResetEmail({
   name,
   resetUrl,
   expiresInMinutes,
+  otpCode,
+  otpExpiresInMinutes,
 }: PasswordResetEmailPayload): Promise<void> {
   const host = process.env.SMTP_HOST?.trim();
   const user = process.env.SMTP_USER?.trim();
@@ -171,6 +201,8 @@ export async function sendPasswordResetEmail({
     name,
     resetUrl,
     expiresInMinutes,
+    otpCode,
+    otpExpiresInMinutes,
   });
 
   await transporter.sendMail({

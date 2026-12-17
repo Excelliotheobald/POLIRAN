@@ -6,12 +6,19 @@ import { isEmailConfigured, sendPasswordResetEmail } from "@/lib/email";
 import {
   FORGOT_PASSWORD_COOLDOWN_MS,
   FORGOT_PASSWORD_COOLDOWN_SECONDS,
+  PASSWORD_RESET_OTP_MAX_ATTEMPTS,
+  PASSWORD_RESET_OTP_TTL_MINUTES,
+  PASSWORD_RESET_OTP_TTL_MS,
   PASSWORD_RESET_TTL_MINUTES,
   PASSWORD_RESET_TTL_MS,
   RESET_TOKEN_BYTES,
+  generatePasswordOtp,
+  hashPasswordOtp,
   hashResetToken,
+  isValidPasswordOtpFormat,
   isValidResetTokenFormat,
   normalizeEmail,
+  passwordOtpMatches,
   resolveTrustedAppOrigin,
   validateEmailInput,
   validatePasswordPolicy,
@@ -36,7 +43,7 @@ const RESET_TOKEN_LIMIT = 5;
 const RESET_TOKEN_WINDOW_MS = 15 * 60 * 1000;
 
 export const GENERIC_FORGOT_PASSWORD_MESSAGE =
-  "Jika email terdaftar di POLIRAN, tautan untuk mengatur ulang kata sandi telah dikirim. Tautan berlaku selama 30 menit.";
+  "Jika email terdaftar di POLIRAN, kode OTP untuk mengatur ulang kata sandi telah dikirim. Kode berlaku selama 10 menit.";
 
 type ForgotPasswordBody = {
   email?: string;
@@ -44,9 +51,30 @@ type ForgotPasswordBody = {
 
 type ResetPasswordBody = {
   token?: string;
+  email?: string;
+  otp?: string;
   password?: string;
   passwordConfirm?: string;
 };
+
+function clearAuthCookies(response: NextResponse, env: string | undefined): NextResponse {
+  const isProd = env === "production";
+  response.cookies.set("poliran_session", "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    maxAge: 0,
+    path: "/",
+  });
+  response.cookies.set("poliran_session_hash", "", {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: "lax",
+    maxAge: 0,
+    path: "/",
+  });
+  return response;
+}
 
 function isForgotPasswordBody(value: unknown): value is ForgotPasswordBody {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -63,6 +91,8 @@ function isResetPasswordBody(value: unknown): value is ResetPasswordBody {
   const body = value as Record<string, unknown>;
   return (
     (body.token === undefined || typeof body.token === "string") &&
+    (body.email === undefined || typeof body.email === "string") &&
+    (body.otp === undefined || typeof body.otp === "string") &&
     (body.password === undefined || typeof body.password === "string") &&
     (body.passwordConfirm === undefined ||
       typeof body.passwordConfirm === "string")
@@ -149,7 +179,7 @@ export async function handleForgotPassword(
   if (!cooldownLimit.allowed) {
     return NextResponse.json(
       {
-        error: `Harap tunggu ${cooldownLimit.retryAfterSeconds} detik sebelum mengirim ulang tautan reset.`,
+        error: `Harap tunggu ${cooldownLimit.retryAfterSeconds} detik sebelum mengirim ulang kode OTP.`,
         retryAfterSeconds: cooldownLimit.retryAfterSeconds,
       },
       {
@@ -260,6 +290,29 @@ export async function handleForgotPassword(
       });
     }
 
+    // OTP companion code sent in the same email; guarded so older injected
+    // clients without the OTP model simply skip it (link flow still works).
+    const otpClient = (
+      db as unknown as {
+        passwordResetOtp?: {
+          deleteMany: (args: unknown) => Promise<unknown>;
+          create: (args: unknown) => Promise<unknown>;
+        };
+      }
+    ).passwordResetOtp;
+    let otpCode: string | null = null;
+    if (otpClient && typeof otpClient.create === "function") {
+      otpCode = generatePasswordOtp();
+      await otpClient.deleteMany({ where: { userId: user.id, consumedAt: null } });
+      await otpClient.create({
+        data: {
+          userId: user.id,
+          otpHash: hashPasswordOtp(otpCode, user.email),
+          expiresAt: new Date(issuedAt + PASSWORD_RESET_OTP_TTL_MS),
+        },
+      });
+    }
+
     const resetUrl = `${originResult.origin}/reset-sandi?token=${rawToken}`;
 
     if (smtpConfigured) {
@@ -269,6 +322,9 @@ export async function handleForgotPassword(
           name: user.name,
           resetUrl,
           expiresInMinutes: PASSWORD_RESET_TTL_MINUTES,
+          ...(otpCode
+            ? { otpCode, otpExpiresInMinutes: PASSWORD_RESET_OTP_TTL_MINUTES }
+            : {}),
         });
       } catch (err) {
         const errCode =
@@ -282,11 +338,16 @@ export async function handleForgotPassword(
         await db.passwordResetToken.deleteMany({
           where: { tokenHash },
         });
+        if (otpCode && otpClient) {
+          await otpClient.deleteMany({
+            where: { otpHash: hashPasswordOtp(otpCode, user.email) },
+          });
+        }
 
         return NextResponse.json(
           {
             error:
-              "Tautan reset gagal dikirim saat ini. Silakan coba lagi beberapa saat lagi.",
+              "Kode reset gagal dikirim saat ini. Silakan coba lagi beberapa saat lagi.",
           },
           { status: 502 },
         );
@@ -300,7 +361,9 @@ export async function handleForgotPassword(
     return NextResponse.json({
       message: GENERIC_FORGOT_PASSWORD_MESSAGE,
       cooldownSeconds: FORGOT_PASSWORD_COOLDOWN_SECONDS,
-      ...(isDev && !smtpConfigured ? { devResetUrl: resetUrl } : {}),
+      ...(isDev && !smtpConfigured
+        ? { devResetUrl: resetUrl, ...(otpCode ? { devOtpCode: otpCode } : {}) }
+        : {}),
     });
   } catch (error) {
     console.error(
@@ -321,6 +384,157 @@ export type ResetPasswordDeps = {
   now?: () => number;
   nodeEnv?: string;
 };
+
+async function handleResetPasswordWithOtp(
+  db: typeof prisma,
+  hashFn: typeof hashPassword,
+  nowMs: () => number,
+  env: string | undefined,
+  body: ResetPasswordBody,
+  password: string,
+  passwordConfirm: string,
+): Promise<NextResponse> {
+  const email = normalizeEmail(body.email ?? "");
+  const otp = body.otp?.trim() ?? "";
+
+  const emailError = validateEmailInput(email);
+  if (emailError) {
+    return NextResponse.json({ error: emailError, code: "OTP_INVALID" }, { status: 400 });
+  }
+
+  if (!isValidPasswordOtpFormat(otp)) {
+    return NextResponse.json(
+      { error: "Kode OTP harus berupa 6 digit.", code: "OTP_INVALID" },
+      { status: 400 },
+    );
+  }
+
+  const passwordError = validatePasswordPolicy(password, passwordConfirm);
+  if (passwordError) {
+    return NextResponse.json({ error: passwordError, code: "VALIDATION_ERROR" }, { status: 400 });
+  }
+
+  try {
+    const user = await db.user.findFirst({
+      where: { email: { equals: email, mode: "insensitive" }, isActive: true },
+      select: { id: true, email: true },
+    });
+    if (!user) {
+      return NextResponse.json(
+        { error: "Kode OTP tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.", code: "OTP_INVALID" },
+        { status: 400 },
+      );
+    }
+
+    const now = new Date(nowMs());
+    const record = await db.passwordResetOtp.findFirst({
+      where: { userId: user.id, consumedAt: null },
+      orderBy: { createdAt: "desc" },
+      select: { id: true, otpHash: true, attempts: true, expiresAt: true },
+    });
+    if (!record) {
+      return NextResponse.json(
+        { error: "Kode OTP tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.", code: "OTP_INVALID" },
+        { status: 400 },
+      );
+    }
+
+    if (record.expiresAt.getTime() <= now.getTime()) {
+      await db.passwordResetOtp.update({ where: { id: record.id }, data: { consumedAt: now } });
+      return NextResponse.json(
+        { error: "Kode OTP sudah kedaluwarsa. Silakan minta kode baru.", code: "OTP_EXPIRED" },
+        { status: 400 },
+      );
+    }
+
+    if (record.attempts >= PASSWORD_RESET_OTP_MAX_ATTEMPTS) {
+      await db.passwordResetOtp.update({ where: { id: record.id }, data: { consumedAt: now } });
+      return NextResponse.json(
+        { error: "Kode OTP sudah tidak dapat dipakai karena terlalu banyak percobaan. Silakan minta kode baru.", code: "OTP_TOO_MANY_ATTEMPTS" },
+        { status: 400 },
+      );
+    }
+
+    if (!passwordOtpMatches(hashPasswordOtp(otp, user.email), record.otpHash)) {
+      const attempts = record.attempts + 1;
+      const exhausted = attempts >= PASSWORD_RESET_OTP_MAX_ATTEMPTS;
+      await db.passwordResetOtp.update({
+        where: { id: record.id },
+        data: { attempts, ...(exhausted ? { consumedAt: now } : {}) },
+      });
+      return NextResponse.json(
+        {
+          error: exhausted
+            ? "Kode OTP sudah tidak dapat dipakai karena terlalu banyak percobaan. Silakan minta kode baru."
+            : `Kode OTP salah. Sisa percobaan: ${PASSWORD_RESET_OTP_MAX_ATTEMPTS - attempts}.`,
+          code: exhausted ? "OTP_TOO_MANY_ATTEMPTS" : "OTP_INVALID",
+        },
+        { status: 400 },
+      );
+    }
+
+    const passwordHash = await hashFn(password);
+
+    const txOutcome = await db.$transaction(async (tx) => {
+      const claimed = await tx.passwordResetOtp.updateMany({
+        where: { id: record.id, consumedAt: null, expiresAt: { gt: now } },
+        data: { consumedAt: now },
+      });
+      if (claimed.count === 0) return "CONFLICT" as const;
+
+      const updatedUsers = await tx.user.updateMany({
+        where: { id: user.id, isActive: true },
+        data: { passwordHash },
+      });
+      if (updatedUsers.count === 0) return "USER_INACTIVE" as const;
+
+      await tx.passwordResetOtp.updateMany({
+        where: { userId: user.id, consumedAt: null },
+        data: { consumedAt: now },
+      });
+
+      await tx.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: now },
+      });
+
+      await tx.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: now },
+      });
+
+      return "OK" as const;
+    });
+
+    if (txOutcome !== "OK") {
+      return NextResponse.json(
+        {
+          error:
+            txOutcome === "USER_INACTIVE"
+              ? "Kode OTP tidak lagi tersedia. Silakan minta kode baru."
+              : "Kode OTP tidak valid atau sudah kedaluwarsa. Silakan minta kode baru.",
+          code: txOutcome === "USER_INACTIVE" ? "OTP_UNAVAILABLE" : "OTP_INVALID",
+        },
+        { status: 400 },
+      );
+    }
+
+    const response = NextResponse.json({
+      message:
+        "Kata sandi berhasil diperbarui. Seluruh sesi masuk sebelumnya telah keluar. Silakan masuk dengan kata sandi baru Anda.",
+    });
+    return clearAuthCookies(response, env);
+  } catch (error) {
+    console.error(
+      "Reset password OTP error:",
+      error instanceof Error ? error.message : "Unknown error",
+    );
+    return NextResponse.json(
+      { error: "Terjadi kesalahan pada server. Silakan coba lagi.", code: "SERVER_ERROR" },
+      { status: 500 },
+    );
+  }
+}
 
 export async function handleResetPassword(
   request: Request,
@@ -379,6 +593,10 @@ export async function handleResetPassword(
   const token = body.token?.trim() ?? "";
   const password = body.password ?? "";
   const passwordConfirm = body.passwordConfirm ?? "";
+
+  if (body.otp !== undefined || body.email !== undefined) {
+    return handleResetPasswordWithOtp(db, hashFn, nowMs, env, body, password, passwordConfirm);
+  }
 
   if (!token || !isValidResetTokenFormat(token)) {
     return NextResponse.json(
@@ -521,24 +739,7 @@ export async function handleResetPassword(
         "Kata sandi berhasil diperbarui. Seluruh sesi masuk sebelumnya telah keluar. Silakan masuk dengan kata sandi baru Anda.",
     });
 
-    const isProd = env === "production";
-    response.cookies.set("poliran_session", "", {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: "lax",
-      maxAge: 0,
-      path: "/",
-    });
-
-    response.cookies.set("poliran_session_hash", "", {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: "lax",
-      maxAge: 0,
-      path: "/",
-    });
-
-    return response;
+    return clearAuthCookies(response, env);
   } catch (error) {
     console.error(
       "Reset password error:",

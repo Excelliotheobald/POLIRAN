@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { describe, it, beforeEach } from "node:test";
+import { describe, it, beforeEach, afterEach } from "node:test";
 import { randomBytes } from "node:crypto";
 import { buildPasswordResetEmailContent } from "@/lib/email";
 import { verifyPassword } from "@/lib/password";
 import {
+  PASSWORD_RESET_OTP_TTL_MS,
   PASSWORD_RESET_TTL_MS,
   evaluatePasswordStrength,
+  hashPasswordOtp,
   hashResetToken,
   isValidResetTokenFormat,
   maskEmail,
@@ -45,14 +47,26 @@ type MockSession = {
   revokedAt: Date | null;
 };
 
+type MockOtp = {
+  id: string;
+  userId: string;
+  otpHash: string;
+  attempts: number;
+  expiresAt: Date;
+  consumedAt: Date | null;
+  createdAt: Date;
+};
+
 function createMockPrisma(seed?: {
   users?: MockUser[];
   tokens?: MockToken[];
   sessions?: MockSession[];
+  otps?: MockOtp[];
 }) {
   const users: MockUser[] = [...(seed?.users ?? [])];
   const tokens: MockToken[] = [...(seed?.tokens ?? [])];
   const sessions: MockSession[] = [...(seed?.sessions ?? [])];
+  const otps: MockOtp[] = [...(seed?.otps ?? [])];
   let seq = 1;
 
   const txClient = {
@@ -139,6 +153,90 @@ function createMockPrisma(seed?: {
         return { count };
       },
     },
+    passwordResetOtp: {
+      findFirst: async ({
+        where,
+      }: {
+        where: { userId?: string; consumedAt?: null };
+        orderBy?: { createdAt: "desc" | "asc" };
+      }) => {
+        const list = otps.filter((o) => {
+          if (where.userId !== undefined && o.userId !== where.userId) return false;
+          if (where.consumedAt === null && o.consumedAt !== null) return false;
+          return true;
+        });
+        list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+        return list[0] ? { ...list[0] } : null;
+      },
+      deleteMany: async ({
+        where,
+      }: {
+        where: { userId?: string; consumedAt?: null; otpHash?: string };
+      }) => {
+        let count = 0;
+        for (let i = otps.length - 1; i >= 0; i--) {
+          const item = otps[i];
+          if (where.userId !== undefined && item.userId !== where.userId) continue;
+          if (where.consumedAt === null && item.consumedAt !== null) continue;
+          if (where.otpHash !== undefined && item.otpHash !== where.otpHash) continue;
+          otps.splice(i, 1);
+          count++;
+        }
+        return { count };
+      },
+      create: async ({
+        data,
+      }: {
+        data: { userId: string; otpHash: string; expiresAt: Date };
+      }) => {
+        const created: MockOtp = {
+          id: `otp_${seq++}`,
+          userId: data.userId,
+          otpHash: data.otpHash,
+          attempts: 0,
+          expiresAt: data.expiresAt,
+          consumedAt: null,
+          createdAt: new Date(),
+        };
+        otps.push(created);
+        return { ...created };
+      },
+      update: async ({
+        where,
+        data,
+      }: {
+        where: { id: string };
+        data: { attempts?: number; consumedAt?: Date | null };
+      }) => {
+        const found = otps.find((o) => o.id === where.id);
+        if (!found) throw new Error("OTP not found");
+        Object.assign(found, data);
+        return { ...found };
+      },
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: {
+          id?: string;
+          userId?: string;
+          consumedAt?: null;
+          expiresAt?: { gt: Date };
+        };
+        data: { consumedAt: Date };
+      }) => {
+        let count = 0;
+        for (const o of otps) {
+          if (where.id !== undefined && o.id !== where.id) continue;
+          if (where.userId !== undefined && o.userId !== where.userId) continue;
+          if (where.consumedAt === null && o.consumedAt !== null) continue;
+          if (where.expiresAt?.gt && !(o.expiresAt.getTime() > where.expiresAt.gt.getTime())) continue;
+          o.consumedAt = data.consumedAt;
+          count++;
+        }
+        return { count };
+      },
+    },
     user: {
       updateMany: async ({
         where,
@@ -218,6 +316,7 @@ function createMockPrisma(seed?: {
         };
       },
     },
+    passwordResetOtp: txClient.passwordResetOtp,
     $transaction: async <T>(
       fn: (tx: typeof txClient) => Promise<T>,
     ): Promise<T> => {
@@ -234,6 +333,7 @@ function createMockPrisma(seed?: {
     users,
     tokens,
     sessions,
+    otps,
   };
 }
 
@@ -809,5 +909,199 @@ describe("Forgot password & reset password API handlers", () => {
     assert.equal(devRes.status, 200);
     const devBody = await devRes.json();
     assert.match(devBody.devResetUrl, /^http:\/\/localhost:3000\/reset-sandi\?token=[a-f0-9]{64}$/);
+  });
+});
+
+describe("Password reset OTP", () => {
+  let prevAppUrl: string | undefined;
+
+  beforeEach(() => {
+    resetInMemoryRateLimitsForTest();
+    prevAppUrl = process.env.APP_URL;
+    process.env.APP_URL = "https://poliran.polri.go.id";
+  });
+
+  afterEach(() => {
+    if (prevAppUrl === undefined) {
+      delete process.env.APP_URL;
+    } else {
+      process.env.APP_URL = prevAppUrl;
+    }
+  });
+
+  it("mengirim OTP 6 digit lewat email dan menyimpannya sebagai hash", async () => {
+    const { prismaMock, otps } = createMockPrisma({
+      users: [
+        {
+          id: "u1",
+          name: "Budi",
+          email: "budi@example.com",
+          passwordHash: "scrypt:old",
+          isActive: true,
+        },
+      ],
+    });
+    const sent: { to: string; otpCode?: string }[] = [];
+
+    const res = await handleForgotPassword(
+      jsonRequest(
+        "https://poliran.polri.go.id/api/auth/forgot-password",
+        { email: "budi@example.com" },
+        { "x-real-ip": "198.51.100.10" },
+      ),
+      {
+        prismaClient: prismaMock,
+        emailConfigured: () => true,
+        sendEmail: async (payload) => {
+          sent.push({ to: payload.to, otpCode: payload.otpCode });
+        },
+        nodeEnv: "production",
+      },
+    );
+
+    assert.equal(res.status, 200);
+    assert.equal(sent.length, 1);
+    assert.match(sent[0].otpCode ?? "", /^\d{6}$/);
+    assert.equal(otps.length, 1);
+    assert.equal(otps[0].otpHash, hashPasswordOtp(sent[0].otpCode ?? "", "budi@example.com"));
+    assert.notEqual(otps[0].otpHash, sent[0].otpCode);
+    assert.ok(
+      otps[0].expiresAt.getTime() - otps[0].createdAt.getTime() >= PASSWORD_RESET_OTP_TTL_MS - 1000,
+    );
+  });
+
+  it("menolak OTP salah (attempt naik) lalu menerima OTP benar, menghanguskan sesi, dan menolak replay", async () => {
+    const { prismaMock, users, sessions, otps } = createMockPrisma({
+      users: [
+        {
+          id: "u1",
+          name: "Budi",
+          email: "budi@example.com",
+          passwordHash: "scrypt:old",
+          isActive: true,
+        },
+      ],
+      sessions: [{ id: "s1", userId: "u1", revokedAt: null }],
+      otps: [
+        {
+          id: "otp1",
+          userId: "u1",
+          otpHash: hashPasswordOtp("123456", "budi@example.com"),
+          attempts: 0,
+          expiresAt: new Date(Date.now() + 10 * 60_000),
+          consumedAt: null,
+          createdAt: new Date(),
+        },
+      ],
+    });
+
+    const wrong = await handleResetPassword(
+      jsonRequest("https://poliran.polri.go.id/api/auth/reset-password", {
+        email: "budi@example.com",
+        otp: "654321",
+        password: "BaruPassword123",
+        passwordConfirm: "BaruPassword123",
+      }),
+      { prismaClient: prismaMock, nodeEnv: "production" },
+    );
+    assert.equal(wrong.status, 400);
+    const wrongBody = await wrong.json();
+    assert.equal(wrongBody.code, "OTP_INVALID");
+    assert.match(wrongBody.error, /Sisa percobaan: 4/);
+    assert.equal(otps[0].attempts, 1);
+    assert.equal(users[0].passwordHash, "scrypt:old");
+
+    const ok = await handleResetPassword(
+      jsonRequest("https://poliran.polri.go.id/api/auth/reset-password", {
+        email: "budi@example.com",
+        otp: "123456",
+        password: "BaruPassword123",
+        passwordConfirm: "BaruPassword123",
+      }),
+      { prismaClient: prismaMock, nodeEnv: "production" },
+    );
+    assert.equal(ok.status, 200);
+    assert.equal(await verifyPassword("BaruPassword123", users[0].passwordHash), true);
+    assert.ok(otps[0].consumedAt instanceof Date);
+    assert.ok(sessions.every((s) => s.revokedAt instanceof Date));
+
+    const replay = await handleResetPassword(
+      jsonRequest("https://poliran.polri.go.id/api/auth/reset-password", {
+        email: "budi@example.com",
+        otp: "123456",
+        password: "PasswordLain123",
+        passwordConfirm: "PasswordLain123",
+      }),
+      { prismaClient: prismaMock, nodeEnv: "production" },
+    );
+    assert.equal(replay.status, 400);
+    assert.equal((await replay.json()).code, "OTP_INVALID");
+  });
+
+  it("menolak OTP kedaluwarsa", async () => {
+    const { prismaMock } = createMockPrisma({
+      users: [
+        {
+          id: "u1",
+          name: "Budi",
+          email: "budi@example.com",
+          passwordHash: "scrypt:old",
+          isActive: true,
+        },
+      ],
+      otps: [
+        {
+          id: "otp1",
+          userId: "u1",
+          otpHash: hashPasswordOtp("123456", "budi@example.com"),
+          attempts: 0,
+          expiresAt: new Date(Date.now() - 60_000),
+          consumedAt: null,
+          createdAt: new Date(Date.now() - 11 * 60_000),
+        },
+      ],
+    });
+
+    const res = await handleResetPassword(
+      jsonRequest("https://poliran.polri.go.id/api/auth/reset-password", {
+        email: "budi@example.com",
+        otp: "123456",
+        password: "BaruPassword123",
+        passwordConfirm: "BaruPassword123",
+      }),
+      { prismaClient: prismaMock, nodeEnv: "production" },
+    );
+    assert.equal(res.status, 400);
+    assert.equal((await res.json()).code, "OTP_EXPIRED");
+  });
+
+  it("mode dev tanpa SMTP mengembalikan devOtpCode yang cocok dengan hash tersimpan", async () => {
+    const { prismaMock, otps } = createMockPrisma({
+      users: [
+        {
+          id: "u1",
+          name: "Budi",
+          email: "budi@example.com",
+          passwordHash: "scrypt:old",
+          isActive: true,
+        },
+      ],
+    });
+
+    const res = await handleForgotPassword(
+      jsonRequest("http://localhost:3000/api/auth/forgot-password", {
+        email: "budi@example.com",
+      }),
+      {
+        prismaClient: prismaMock,
+        emailConfigured: () => false,
+        nodeEnv: "development",
+      },
+    );
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.match(body.devOtpCode, /^\d{6}$/);
+    assert.equal(otps.length, 1);
+    assert.equal(otps[0].otpHash, hashPasswordOtp(body.devOtpCode, "budi@example.com"));
   });
 });

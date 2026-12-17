@@ -79,11 +79,11 @@ export function useJobBookmarks(syncWithAccount = false) {
     }
   }, [rawBookmarks]);
 
-  const [serverIds, setServerIds] = useState<Set<string> | null>(null);
+  const [serverIdsState, setServerIds] = useState<Set<string> | null>(null);
+  const serverIds = syncWithAccount ? serverIdsState : null;
 
   useEffect(() => {
     if (!syncWithAccount) {
-      setServerIds(null);
       return;
     }
 

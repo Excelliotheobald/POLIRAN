@@ -26,7 +26,19 @@ export function resolveCompanyDisplayName(
 
 // Completeness requires identitas perusahaan and lokasi only; cerita &
 // budaya kerja, tautan resmi, nilai kerja, and visual merek are optional.
-export function isCompanyProfileComplete(profile: CompanyProfileRecord | null | undefined) {
+export function isCompanyProfileComplete(
+  profile:
+    | {
+        displayName: string;
+        officialName: string;
+        fullAddress: string;
+        sector?: string | null;
+        city?: string | null;
+        province?: string | null;
+      }
+    | null
+    | undefined,
+) {
   return Boolean(
     profile &&
       profile.displayName.trim() &&

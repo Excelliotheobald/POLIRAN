@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
 export const PASSWORD_RESET_TTL_MINUTES = 30;
 export const PASSWORD_RESET_TTL_MS = PASSWORD_RESET_TTL_MINUTES * 60 * 1000;
@@ -6,6 +6,9 @@ export const FORGOT_PASSWORD_COOLDOWN_SECONDS = 60;
 export const FORGOT_PASSWORD_COOLDOWN_MS =
   FORGOT_PASSWORD_COOLDOWN_SECONDS * 1000;
 export const RESET_TOKEN_BYTES = 32;
+export const PASSWORD_RESET_OTP_TTL_MINUTES = 10;
+export const PASSWORD_RESET_OTP_TTL_MS = PASSWORD_RESET_OTP_TTL_MINUTES * 60 * 1000;
+export const PASSWORD_RESET_OTP_MAX_ATTEMPTS = 5;
 export const RESET_TOKEN_HEX_LENGTH = RESET_TOKEN_BYTES * 2;
 export const MAX_EMAIL_LENGTH = 254;
 export const MAX_PASSWORD_LENGTH = 128;
@@ -91,6 +94,25 @@ export function evaluatePasswordStrength(
 
 export function hashResetToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
+}
+
+export function generatePasswordOtp(): string {
+  return String(randomInt(0, 1_000_000)).padStart(6, "0");
+}
+
+export function hashPasswordOtp(otp: string, email: string): string {
+  return createHash("sha256").update(`${normalizeEmail(email)}:${otp}`).digest("hex");
+}
+
+export function isValidPasswordOtpFormat(value: string): boolean {
+  return /^\d{6}$/.test(value);
+}
+
+export function passwordOtpMatches(candidateHash: string, storedHash: string): boolean {
+  const candidate = Buffer.from(candidateHash, "hex");
+  const stored = Buffer.from(storedHash, "hex");
+  if (candidate.length !== stored.length || candidate.length === 0) return false;
+  return timingSafeEqual(candidate, stored);
 }
 
 export function isValidResetTokenFormat(token: string): boolean {

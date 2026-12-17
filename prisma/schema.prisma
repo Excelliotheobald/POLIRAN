@@ -58,7 +58,8 @@ model User {
   savedJobs    SavedJob[]
 
   // Relasi session
-  sessions Session[]
+  sessions          Session[]
+  passwordResetOtps PasswordResetOtp[]
 
   // Relasi reset kata sandi
   passwordResetTokens PasswordResetToken[]
@@ -92,14 +93,14 @@ model CompanyProfile {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   jobVacancies JobVacancy[]
 
   @@map("company_profiles")
 }
 
 model JobVacancy {
-  id                    String    @id @default(cuid())
+  id                    String              @id @default(cuid())
   companyId             String
   title                 String
   category              String
@@ -112,14 +113,14 @@ model JobVacancy {
   city                  String
   address               String
   description           String
-  responsibilities      String[]  @default([])
+  responsibilities      String[]            @default([])
   education             String?
   studyField            String?
   experience            String?
-  documents             String[]  @default([])
+  documents             String[]            @default([])
   cvRequirement         DocumentRequirement @default(REQUIRED)
   portfolioRequirement  DocumentRequirement @default(REQUIRED)
-  skills                String[]  @default([])
+  skills                String[]            @default([])
   mandatoryRequirements String?
   optionalRequirements  String?
   salaryMode            String
@@ -127,17 +128,17 @@ model JobVacancy {
   maximumSalary         Int?
   fixedSalary           Int?
   salaryPeriod          String?
-  benefits              String[]  @default([])
+  benefits              String[]            @default([])
   extraBenefits         String?
-  selectionStages       Json      @default("[]")
+  selectionStages       Json                @default("[]")
   deadline              DateTime?
-  status                JobStatus @default(DRAFT)
+  status                JobStatus           @default(DRAFT)
   publishedAt           DateTime?
   closedAt              DateTime?
-  viewsCount            Int       @default(0)
-  applicantsCount       Int       @default(0)
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
+  viewsCount            Int                 @default(0)
+  applicantsCount       Int                 @default(0)
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
   company CompanyProfile @relation(fields: [companyId], references: [id], onDelete: Cascade)
 
@@ -150,17 +151,17 @@ model JobVacancy {
 }
 
 model JobApplication {
-  id          String            @id @default(cuid())
-  jobId       String
-  applicantId String
-  status      ApplicationStatus @default(SUBMITTED)
-  coverNote   String?
-  cvFileName  String?
-  cvFileUrl   String?
+  id                String            @id @default(cuid())
+  jobId             String
+  applicantId       String
+  status            ApplicationStatus @default(SUBMITTED)
+  coverNote         String?
+  cvFileName        String?
+  cvFileUrl         String?
   portfolioFileName String?
   portfolioFileUrl  String?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
 
   job       JobVacancy @relation(fields: [jobId], references: [id], onDelete: Cascade)
   applicant User       @relation(fields: [applicantId], references: [id], onDelete: Cascade)
@@ -219,6 +220,21 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+model PasswordResetOtp {
+  id         String    @id @default(cuid())
+  userId     String
+  otpHash    String
+  attempts   Int       @default(0)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("password_reset_otps")
 }
 
 model JobSeekerProfile {

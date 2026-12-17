@@ -267,6 +267,8 @@ model JobSeekerProfile {
   employmentStatus String?
   jobSeekingStatus String?
   photoUrl         String?
+  ktpFileName      String?
+  ktpFileUrl       String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

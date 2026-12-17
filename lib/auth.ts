@@ -31,7 +31,7 @@ export async function getSessionUserFromCookieValues({ token, legacyHash }: { to
         id: true, nik: true, provinsi: true, kota: true, district: true, village: true,
         rt: true, rw: true, address: true, educationLevel: true, educationMajor: true,
         skills: true, interests: true, desiredWorkField: true, employmentStatus: true,
-        jobSeekingStatus: true, photoUrl: true, updatedAt: true,
+        jobSeekingStatus: true, photoUrl: true, ktpFileName: true, ktpFileUrl: true, updatedAt: true,
       } },
       companyProfile: { select: { displayName: true, officialName: true } },
     } } },

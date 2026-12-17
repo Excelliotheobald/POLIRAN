@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -10,6 +11,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  FileText,
   MapPin,
   ScanLine,
   ShieldCheck,
@@ -18,6 +20,7 @@ import {
 } from "lucide-react";
 import LocationPicker, { type SelectedLocation } from "@/components/LocationPicker";
 import InterestPicker from "@/components/InterestPicker";
+import { fileToDocumentDataUrl } from "@/lib/image-compress";
 
 /* ----------------------------- Static mock data ---------------------------- */
 
@@ -77,6 +80,11 @@ export default function LengkapiProfilPage() {
 
   // Step 3: Minat & bakat
   const [interests, setInterests] = useState<string[]>([]);
+
+  // Optional e-KTP document (image compressed client-side, PDF as-is)
+  const [ktpFile, setKtpFile] = useState<{ name: string; dataUrl: string } | null>(null);
+  const [ktpProcessing, setKtpProcessing] = useState(false);
+  const ktpInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,7 +228,34 @@ export default function LengkapiProfilPage() {
     }
   };
 
+  const handleKtpPick = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || ktpProcessing) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.type);
+    if (!allowed) {
+      alert("Berkas e-KTP harus JPG, PNG, WebP, atau PDF.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      alert("Ukuran berkas e-KTP maksimal 5 MB.");
+      return;
+    }
+
+    setKtpProcessing(true);
+    try {
+      const dataUrl = await fileToDocumentDataUrl(file);
+      setKtpFile({ name: file.name, dataUrl });
+    } catch {
+      alert("Berkas e-KTP belum bisa dibaca. Coba berkas lain.");
+    } finally {
+      setKtpProcessing(false);
+    }
+  };
+
     const finishOnboarding = async () => {
+    if (ktpProcessing) return;
     if (interests.length === 0) {
       alert("Mohon pilih setidaknya 1 bidang pekerjaan yang Anda minati.");
       return;
@@ -240,6 +275,7 @@ export default function LengkapiProfilPage() {
           rw,
           alamat,
           interests,
+          ...(ktpFile ? { ktpFile } : {}),
         }),
       });
 
@@ -249,8 +285,8 @@ export default function LengkapiProfilPage() {
         return;
       }
 
-      alert("Profil Anda berhasil disimpan. Mengalihkan ke login...");
-      router.replace("/login");
+      alert("Profil Anda berhasil disimpan. Mengalihkan ke beranda...");
+      router.replace("/");
     } catch (error) {
       console.error("Error saving profile:", error);
       alert("Terjadi kesalahan jaringan saat menyimpan profil.");
@@ -388,19 +424,58 @@ export default function LengkapiProfilPage() {
               <button
                 type="button"
                 aria-label="Unggah foto e-KTP"
-                className="w-full bg-surface-container-lowest hover:bg-surface-container-low transition-colors rounded-xl p-3.5 sm:p-4 flex items-center gap-3 text-left cursor-pointer group shadow-sm"
+                onClick={() => ktpInputRef.current?.click()}
+                disabled={ktpProcessing}
+                className="w-full bg-surface-container-lowest hover:bg-surface-container-low transition-colors rounded-xl p-3.5 sm:p-4 flex items-center gap-3 text-left cursor-pointer group shadow-sm disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <div className="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-primary group-hover:scale-105 transition-transform shrink-0">
                   <ScanLine className="w-5 h-5" />
                 </div>
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-on-surface">Unggah foto e-KTP</span>
+                  <span className="block text-sm font-semibold text-on-surface">
+                    {ktpProcessing
+                      ? "Memproses berkas..."
+                      : ktpFile
+                        ? "Ganti foto e-KTP"
+                        : "Unggah foto e-KTP"}
+                  </span>
                   <span className="mt-0.5 flex items-center gap-1 text-[11px] text-on-surface-variant">
                     <Upload className="w-3.5 h-3.5" /> JPG, PNG, atau PDF · Maks. 5 MB
                   </span>
                 </span>
                 <ArrowRight className="w-4 h-4 shrink-0 text-on-surface-variant group-hover:translate-x-0.5 transition-transform" />
               </button>
+              <input
+                ref={ktpInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                onChange={handleKtpPick}
+                disabled={ktpProcessing}
+                className="sr-only"
+                aria-label="Pilih berkas e-KTP"
+              />
+              {ktpFile ? (
+                <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-surface-container-lowest p-2.5">
+                  {ktpFile.dataUrl.startsWith("data:image/") ? (
+                    <span className="relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200">
+                      <Image src={ktpFile.dataUrl} alt="Pratinjau e-KTP" fill unoptimized className="object-cover" />
+                    </span>
+                  ) : (
+                    <span className="flex h-12 w-20 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
+                      <FileText className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                  )}
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-on-surface">{ktpFile.name}</span>
+                  <button
+                    type="button"
+                    onClick={() => setKtpFile(null)}
+                    aria-label="Hapus berkas e-KTP"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#132238] cursor-pointer"
+                  >
+                    <XCircle className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </div>
+              ) : null}
             </div>
 
             {/* Slide 1 CTA Navigation */}

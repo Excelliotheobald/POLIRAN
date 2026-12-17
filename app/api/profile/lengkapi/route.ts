@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { validateNik } from "@/lib/nik";
+import { parseUploadedDocument } from "@/lib/documents";
 
 type CompleteProfileBody = {
   userId?: string;
@@ -23,6 +24,7 @@ type CompleteProfileBody = {
   jobSeekingStatus?: string;
   skills?: string[];
   interests?: Array<number | string>;
+  ktpFile?: unknown;
 };
 
 export async function POST(request: Request) {
@@ -55,6 +57,7 @@ export async function POST(request: Request) {
     jobSeekingStatus,
     skills,
     interests,
+    ktpFile: rawKtpFile,
   } = body;
   const nik = rawNik?.replace(/\D/g, "");
 
@@ -77,6 +80,14 @@ export async function POST(request: Request) {
   const nikValidation = validateNik(nik);
   if (!nikValidation.valid) {
     return NextResponse.json({ error: nikValidation.error }, { status: 400 });
+  }
+
+  const ktpFile = rawKtpFile !== undefined ? parseUploadedDocument(rawKtpFile) : null;
+  if (rawKtpFile !== undefined && !ktpFile) {
+    return NextResponse.json(
+      { error: "Berkas e-KTP harus JPG, PNG, WebP, atau PDF maksimal 5 MB." },
+      { status: 400 },
+    );
   }
 
   // Cek apakah NIK sudah terdaftar (double check di server)
@@ -124,6 +135,7 @@ export async function POST(request: Request) {
           jobSeekingStatus,
           skills: skills ?? existingProfile.skills,
           interests: interests.map(String),
+          ...(ktpFile ? { ktpFileName: ktpFile.name, ktpFileUrl: ktpFile.dataUrl } : {}),
         },
         select: { id: true, nik: true },
       });
@@ -146,6 +158,8 @@ export async function POST(request: Request) {
           address: alamat,
           skills: [],
           interests: interests.map(String),
+          ktpFileName: ktpFile?.name ?? null,
+          ktpFileUrl: ktpFile?.dataUrl ?? null,
         },
         select: { id: true, nik: true },
       });

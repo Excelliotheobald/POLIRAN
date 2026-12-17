@@ -16,12 +16,14 @@ import {
   Sparkles,
   Camera,
   Trash2,
+  FileText,
+  Upload,
 } from "lucide-react";
 import { toast } from "sonner";
 import PoliranStrip from "@/components/PoliranStrip";
 import { INTEREST_OPTIONS } from "@/lib/profile-options";
 import InterestPicker, { InterestChip } from "@/components/InterestPicker";
-import { compressProfilePhoto } from "@/lib/image-compress";
+import { compressProfilePhoto, fileToDocumentDataUrl } from "@/lib/image-compress";
 
 interface PelamarProfile {
   id: string;
@@ -41,6 +43,8 @@ interface PelamarProfile {
   employmentStatus: string | null;
   jobSeekingStatus: string | null;
   photoUrl: string | null;
+  ktpFileName: string | null;
+  ktpFileUrl: string | null;
 }
 
 interface UserData {
@@ -106,6 +110,8 @@ export default function ProfilPelamarPage() {
   const [saving, setSaving] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [photoUploading, setPhotoUploading] = useState(false);
+  const [ktpUploading, setKtpUploading] = useState(false);
+  const ktpInputRef = useRef<HTMLInputElement>(null);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -228,6 +234,76 @@ export default function ProfilPelamarPage() {
 
   const handleEdit = (field: string, value: string | string[]) => {
     setEditData((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const refreshCurrentUser = async () => {
+    try {
+      const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+      const meData = (await meRes.json().catch(() => null)) as { user?: UserData | null } | null;
+      if (meData?.user?.role === "JOB_SEEKER") setUser(meData.user);
+    } catch {
+      // Keep the current view; a refresh will sync it.
+    }
+  };
+
+  const handleKtpChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || ktpUploading) return;
+
+    const allowed = ["image/jpeg", "image/png", "image/webp", "application/pdf"].includes(file.type);
+    if (!allowed) {
+      toast.error("Berkas e-KTP harus JPG, PNG, WebP, atau PDF.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Ukuran berkas e-KTP maksimal 5 MB.");
+      return;
+    }
+
+    setKtpUploading(true);
+    try {
+      const dataUrl = await fileToDocumentDataUrl(file);
+      const res = await fetch("/api/profile/update", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ktpFile: { name: file.name, dataUrl } }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        toast.error(data?.error || "Berkas e-KTP gagal disimpan.");
+        return;
+      }
+      await refreshCurrentUser();
+      toast.success("Berkas e-KTP berhasil diperbarui.");
+    } catch {
+      toast.error("Berkas e-KTP belum bisa diproses. Coba berkas lain.");
+    } finally {
+      setKtpUploading(false);
+    }
+  };
+
+  const handleKtpDelete = async () => {
+    if (ktpUploading) return;
+    setKtpUploading(true);
+    try {
+      const res = await fetch("/api/profile/update", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ktpFile: null }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        toast.error(data?.error || "Berkas e-KTP gagal dihapus.");
+        return;
+      }
+      await refreshCurrentUser();
+      toast.success("Berkas e-KTP berhasil dihapus.");
+    } catch {
+      toast.error("Berkas e-KTP gagal dihapus.");
+    } finally {
+      setKtpUploading(false);
+    }
   };
 
   const saveProfile = async () => {
@@ -577,6 +653,76 @@ export default function ProfilPelamarPage() {
                       </div>
                     );
                   })}
+
+                  {/* Dokumen e-KTP */}
+                  <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+                    <div className="flex items-center gap-3">
+                      <ShieldCheck className="w-5 h-5 text-amber-600" aria-hidden="true" />
+                      <h3 className="font-bold text-slate-900 text-sm">Dokumen e-KTP</h3>
+                    </div>
+                    <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                      {user.profile?.ktpFileUrl ? (
+                        user.profile.ktpFileUrl.startsWith("data:image/") ? (
+                          <span className="relative block h-28 w-44 shrink-0 overflow-hidden rounded-lg border border-slate-200">
+                            <Image
+                              src={user.profile.ktpFileUrl}
+                              alt="Foto e-KTP yang terunggah"
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          </span>
+                        ) : (
+                          <a
+                            href={user.profile.ktpFileUrl}
+                            download={user.profile.ktpFileName ?? "e-ktp.pdf"}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 px-4 text-sm font-semibold text-[#132238] transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                          >
+                            <FileText className="h-4 w-4" aria-hidden="true" />
+                            {user.profile.ktpFileName || "Unduh berkas e-KTP"}
+                          </a>
+                        )
+                      ) : (
+                        <p className="text-sm text-slate-400">Belum ada berkas e-KTP yang diunggah.</p>
+                      )}
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => ktpInputRef.current?.click()}
+                          disabled={ktpUploading}
+                          className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+                        >
+                          <Upload className="h-4 w-4" aria-hidden="true" />
+                          {ktpUploading
+                            ? "Memproses..."
+                            : user.profile?.ktpFileUrl
+                              ? "Ganti e-KTP"
+                              : "Unggah e-KTP"}
+                        </button>
+                        {user.profile?.ktpFileUrl ? (
+                          <button
+                            type="button"
+                            onClick={handleKtpDelete}
+                            disabled={ktpUploading}
+                            className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-red-200 bg-white px-4 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          >
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            Hapus
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                    <input
+                      ref={ktpInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      onChange={handleKtpChange}
+                      disabled={ktpUploading}
+                      className="sr-only"
+                      aria-label="Pilih berkas e-KTP"
+                    />
+                    <p className="mt-2 text-xs text-slate-400">JPG, PNG, WebP, atau PDF · Maks. 5 MB. Foto yang besar otomatis dikompresi.</p>
+                  </div>
 
                   {/* Keahlian & Minat */}
                   <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm">

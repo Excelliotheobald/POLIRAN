@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import { validateNik } from "@/lib/nik";
+import { parseUploadedDocument, type UploadedDocument } from "@/lib/documents";
 
 type UpdateProfileBody = {
   name?: string;
@@ -24,6 +25,7 @@ type UpdateProfileBody = {
   employmentStatus?: string;
   jobSeekingStatus?: string;
   photoUrl?: string | null;
+  ktpFile?: UploadedDocument | null;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -198,6 +200,19 @@ export async function PATCH(request: Request) {
       }
     }
 
+    let nextKtpFile: UploadedDocument | null | undefined;
+    if (body.ktpFile !== undefined) {
+      if (body.ktpFile === null) {
+        nextKtpFile = null;
+      } else {
+        const parsedKtp = parseUploadedDocument(body.ktpFile);
+        if (!parsedKtp) {
+          return badRequest("Berkas e-KTP harus JPG, PNG, WebP, atau PDF maksimal 5 MB.");
+        }
+        nextKtpFile = parsedKtp;
+      }
+    }
+
     const nextEducationLevel =
       body.educationLevel !== undefined ? nullableText(body.educationLevel) : profile.educationLevel;
     const nextEducationMajor =
@@ -231,6 +246,10 @@ export async function PATCH(request: Request) {
     if (body.employmentStatus !== undefined) profileData.employmentStatus = nextEmploymentStatus;
     if (body.jobSeekingStatus !== undefined) profileData.jobSeekingStatus = nextJobSeekingStatus;
     if (nextPhotoUrl !== undefined) profileData.photoUrl = nextPhotoUrl;
+    if (nextKtpFile !== undefined) {
+      profileData.ktpFileName = nextKtpFile?.name ?? null;
+      profileData.ktpFileUrl = nextKtpFile?.dataUrl ?? null;
+    }
 
     if (Object.keys(userData).length === 0 && Object.keys(profileData).length === 0) {
       return badRequest("Tidak ada perubahan yang perlu disimpan.");

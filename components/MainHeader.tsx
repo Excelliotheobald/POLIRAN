@@ -25,7 +25,7 @@ function MainHeader() {
     displayName?: string | null;
     companyName?: string | null;
     picName?: string | null;
-    photoUrl?: string | null;
+    profileImage?: string | null;
   } | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -41,10 +41,12 @@ function MainHeader() {
   const lastFocusedElementRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.user) {
+    let cancelled = false;
+    const loadUser = () => {
+      fetch("/api/auth/me", { cache: "no-store" })
+        .then((res) => res.json())
+        .then((data) => {
+          if (cancelled || !data.user) return;
           setUser({
             id: data.user.id,
             name: data.user.name,
@@ -55,11 +57,18 @@ function MainHeader() {
             displayName: data.user.displayName ?? null,
             companyName: data.user.companyName ?? null,
             picName: data.user.picName ?? null,
-            photoUrl: data.user.jobSeekerProfile?.photoUrl ?? null,
+            profileImage: data.user.profileImage ?? null,
           });
-        }
-      })
-      .catch(() => {});
+        })
+        .catch(() => {});
+    };
+
+    loadUser();
+    window.addEventListener("poliran-profile-updated", loadUser);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("poliran-profile-updated", loadUser);
+    };
   }, [pathname]);
 
   useEffect(() => {
@@ -68,7 +77,7 @@ function MainHeader() {
     }
 
     const photoKey = `poliran-profile-photo-${user.id}`;
-    const serverPhoto = user?.photoUrl ?? null;
+    const serverPhoto = user?.profileImage ?? null;
     const syncPhoto = () => {
       if (serverPhoto) {
         setProfilePhoto(serverPhoto);
@@ -88,7 +97,7 @@ function MainHeader() {
       window.removeEventListener("storage", syncPhoto);
       window.removeEventListener("profile-photo-updated", syncPhoto);
     };
-  }, [user?.id, user?.photoUrl]);
+  }, [user?.id, user?.profileImage]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
@@ -276,13 +285,11 @@ function MainHeader() {
     ? (user.displayName || user.companyName || user.name)
     : (user?.name ?? "");
 
-  const loginLinkClass = isHomePage
-    ? "text-white border border-white/80 hover:bg-white/10 hover:border-white"
-    : "text-white border border-white/30 hover:bg-white/10 hover:border-white/50";
+  const loginLinkClass =
+    "bg-[#132238] text-white border border-[#243B53] hover:bg-[#243B53] hover:border-[#243B53] shadow-sm hover:shadow-md";
 
-  const registerLinkClass = isHomePage
-    ? "bg-[#0b172a] hover:bg-[#07101e] border border-slate-700"
-    : "bg-white/10 hover:bg-white/20 border border-white/30";
+  const registerLinkClass =
+    "bg-amber-400 text-[#132238] hover:bg-amber-300 border border-amber-300 shadow-sm hover:shadow-md";
 
   return (
     <header
@@ -425,16 +432,16 @@ function MainHeader() {
           ) : (
             <>
               <Link
-                className={`px-5 py-2.5 text-xs font-semibold rounded-full transition-all duration-150 min-h-[44px] flex items-center justify-center text-white border border-white/80 hover:bg-white/10 hover:border-white ${loginLinkClass}`}
+                className={`px-5 py-2.5 text-xs font-semibold rounded-full transition-all duration-150 min-h-[44px] flex items-center justify-center ${loginLinkClass}`}
                 href="/login"
               >
                 Masuk
               </Link>
               <Link
-                className={`px-6 py-2.5 text-xs font-semibold rounded-full shadow-md flex items-center space-x-2 hover:shadow-lg transition-all duration-150 min-h-[44px] bg-[#0b172a] hover:bg-[#07101e] border border-slate-700`}
+                className={`px-6 py-2.5 text-xs font-semibold rounded-full flex items-center space-x-2 transition-all duration-150 min-h-[44px] ${registerLinkClass}`}
                 href="/register"
               >
-                <i className="fa-solid fa-user-plus text-[11px] text-white" aria-hidden="true" />
+                <i className="fa-solid fa-user-plus text-[11px]" aria-hidden="true" />
                 <span>Daftar</span>
               </Link>
             </>
@@ -565,11 +572,11 @@ function MainHeader() {
                     Masuk
                   </Link>
                   <Link
-                    className={`w-full px-4 py-3 text-base font-semibold text-white rounded-lg shadow-md flex items-center justify-center space-x-2 hover:shadow-lg transition-all min-h-[48px] ${registerLinkClass}`}
+                    className={`w-full px-4 py-3 text-base font-semibold rounded-lg flex items-center justify-center space-x-2 transition-all min-h-[48px] ${registerLinkClass}`}
                     href="/register"
                     onClick={closeMobileMenu}
                   >
-                    <i className="fa-solid fa-user-plus text-sm text-white" aria-hidden="true" />
+                    <i className="fa-solid fa-user-plus text-sm" aria-hidden="true" />
                     <span>Daftar</span>
                   </Link>
                 </div>

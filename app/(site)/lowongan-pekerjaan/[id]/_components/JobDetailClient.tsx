@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { useJobBookmarks, useViewerAccess, type Job } from "@/lib/jobs";
 import { formatSalary, shortEmploymentLabel, workSystemLabel } from "@/lib/job-options";
 
-type Company = { displayName: string; sector: string; city: string; province: string; fullAddress: string; companyDescription: string | null };
+type Company = { displayName: string; logoImage: string | null; sector: string; city: string; province: string; fullAddress: string; companyDescription: string | null };
 type JobDetail = {
   id: string; title: string; company: Company; category: string; subcategory: string | null; quota: number;
   employmentType: string; experienceLevel: string | null; experience: string | null; workSystem: string;
@@ -107,7 +107,7 @@ export default function JobDetailClient({ id }: { id: string }) {
     if (!job || access.state === "loading" || access.previewOnly) return;
     if (access.state === "guest") { toast.error("Masuk sebagai pelamar untuk menyimpan lowongan."); router.push("/login/pelamar"); return; }
     if (access.state === "job-seeker-incomplete") { toast.error("Lengkapi profil terlebih dahulu untuk menyimpan lowongan."); router.push("/lengkapi-profil"); return; }
-    toggleBookmark({ id: job.id, title: job.title, company: job.company.displayName, location: job.city, employment: shortEmploymentLabel(job.employmentType), experience: job.experience ?? job.experienceLevel ?? "", category: job.category, workSystem: workSystemLabel(job.workSystem), salary: "", deadline: job.deadline?.slice(0, 10) ?? "" } satisfies Job);
+    toggleBookmark({ id: job.id, title: job.title, company: job.company.displayName, companyLogo: job.company.logoImage, location: job.city, employment: shortEmploymentLabel(job.employmentType), experience: job.experience ?? job.experienceLevel ?? "", category: job.category, workSystem: workSystemLabel(job.workSystem), salary: "", deadline: job.deadline?.slice(0, 10) ?? "" } satisfies Job);
   };
 
   const handleShare = async () => {

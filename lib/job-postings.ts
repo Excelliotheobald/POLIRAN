@@ -28,7 +28,7 @@ export const jobListSelect = {
   status: true,
   publishedAt: true,
   createdAt: true,
-  company: { select: { displayName: true } },
+  company: { select: { displayName: true, logoImage: true } },
 } satisfies Prisma.JobVacancySelect;
 
 type JobListRow = Prisma.JobVacancyGetPayload<{ select: typeof jobListSelect }>;
@@ -43,6 +43,7 @@ export function toJobCard(row: JobListRow): Job {
     id: row.id,
     title: row.title,
     company: row.company.displayName,
+    companyLogo: row.company.logoImage,
     location: row.city,
     employment: shortEmploymentLabel(row.employmentType),
     experience: row.experience ?? row.experienceLevel ?? "",

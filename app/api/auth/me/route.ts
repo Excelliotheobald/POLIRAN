@@ -13,6 +13,9 @@ export async function GET(request: Request) {
     const profileComplete = !!user.jobSeekerProfile?.nik && user.jobSeekerProfile.nik.length === 16;
     const companyName = user.role === "COMPANY" ? resolveCompanyDisplayName(user.companyProfile, user.name) : null;
     const displayName = companyName ?? user.name;
+    const profileImage = user.role === "COMPANY"
+      ? user.companyProfile?.logoImage ?? null
+      : user.jobSeekerProfile?.photoUrl ?? null;
     return NextResponse.json({
       user: {
         ...user,
@@ -22,6 +25,7 @@ export async function GET(request: Request) {
         displayName,
         companyName,
         picName: user.role === "COMPANY" ? user.name : null,
+        profileImage,
       },
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

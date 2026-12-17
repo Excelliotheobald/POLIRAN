@@ -50,6 +50,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       company: {
         select: {
           displayName: true,
+          logoImage: true,
           sector: true,
           city: true,
           province: true,

@@ -7,6 +7,7 @@ export type Job = {
   id: string;
   title: string;
   company: string;
+  companyLogo: string | null;
   location: string;
   employment: string;
   experience: string;

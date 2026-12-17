@@ -22,7 +22,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<{ id: string; name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null; photoUrl?: string | null } | null>(null);
+  const [user, setUser] = useState<{ id: string; name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null; profileImage?: string | null } | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [newApplicantCount, setNewApplicantCount] = useState(0);
@@ -32,7 +32,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       .then((res) => res.json())
       .then((data) => {
         if (data.user) {
-          setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null, photoUrl: data.user.jobSeekerProfile?.photoUrl ?? null });
+          setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null, profileImage: data.user.profileImage ?? null });
           const isPelamarPath = pathname.startsWith("/dashboard/pelamar");
           const isPerusahaanPath = pathname.startsWith("/dashboard/perusahaan");
           if (isPelamarPath && data.user.role !== "JOB_SEEKER") {
@@ -64,7 +64,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
         .then((res) => res.json())
         .then((data) => {
           if (data.user) {
-            setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null, photoUrl: data.user.jobSeekerProfile?.photoUrl ?? null });
+            setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null, profileImage: data.user.profileImage ?? null });
           }
         })
         .catch(() => {});
@@ -74,10 +74,10 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!user?.id || user.role !== "JOB_SEEKER") return;
+    if (!user?.id) return;
 
     const photoKey = `poliran-profile-photo-${user.id}`;
-    const serverPhoto = user?.photoUrl ?? null;
+    const serverPhoto = user?.profileImage ?? null;
     const syncPhoto = () => {
       if (serverPhoto) {
         setProfilePhoto(serverPhoto);
@@ -97,7 +97,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("storage", syncPhoto);
       window.removeEventListener("profile-photo-updated", syncPhoto);
     };
-  }, [user?.id, user?.role, user?.photoUrl]);
+  }, [user?.id, user?.role, user?.profileImage]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });
@@ -142,8 +142,8 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="flex items-center gap-2 border-l border-slate-200 pl-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#142540] text-white">
-              {isPelamar && profilePhoto ? (
-                <img src={profilePhoto} alt={`Foto profil ${primaryAccountName || "pelamar"}`} className="h-full w-full object-cover" />
+              {profilePhoto ? (
+                <img src={profilePhoto} alt={`Foto profil ${primaryAccountName || "pengguna"}`} className="h-full w-full object-cover" />
               ) : isPelamar ? (
                 <User className="h-4 w-4" aria-hidden="true" />
               ) : (

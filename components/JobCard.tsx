@@ -61,10 +61,19 @@ export default function JobCard({
       <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
         <div className="flex items-start gap-3.5 sm:gap-4">
           <div
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#132238] text-xs font-bold tracking-tight text-white sm:h-12 sm:w-12 sm:text-sm"
-            aria-hidden="true"
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xs font-bold tracking-tight text-white sm:h-12 sm:w-12 sm:text-sm ${job.companyLogo ? "bg-white" : "bg-[#132238]"}`}
           >
-            {initials || <Building2 className="h-5 w-5 text-white" />}
+            {job.companyLogo ? (
+              <img
+                src={job.companyLogo}
+                alt={`Logo ${job.company}`}
+                className="h-full w-full object-contain"
+              />
+            ) : initials ? (
+              <span aria-hidden="true">{initials}</span>
+            ) : (
+              <Building2 className="h-5 w-5 text-white" aria-hidden="true" />
+            )}
           </div>
 
           <div className="min-w-0 flex-1">

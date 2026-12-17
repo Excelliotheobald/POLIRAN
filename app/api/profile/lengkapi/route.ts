@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { validateNik } from "@/lib/nik";
 
 type CompleteProfileBody = {
   userId?: string;
@@ -71,6 +72,11 @@ export async function POST(request: Request) {
       { error: "NIK harus 16 digit." },
       { status: 400 },
     );
+  }
+
+  const nikValidation = validateNik(nik);
+  if (!nikValidation.valid) {
+    return NextResponse.json({ error: nikValidation.error }, { status: 400 });
   }
 
   // Cek apakah NIK sudah terdaftar (double check di server)

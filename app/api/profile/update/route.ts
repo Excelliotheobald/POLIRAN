@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
+import { validateNik } from "@/lib/nik";
 
 type UpdateProfileBody = {
   name?: string;
@@ -26,7 +27,6 @@ type UpdateProfileBody = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const NIK_PATTERN = /^\d{16}$/;
 const PHONE_PATTERN = /^62\d{8,13}$/;
 const RT_RW_PATTERN = /^\d{1,3}$/;
 const INTEREST_PATTERN = /^(?:[1-9]|1[0-4])$/;
@@ -133,8 +133,9 @@ export async function PATCH(request: Request) {
     }
 
     const nextNik = body.nik !== undefined ? text(body.nik).replace(/\D/g, "") : profile.nik ?? "";
-    if (body.nik !== undefined && !NIK_PATTERN.test(nextNik)) {
-      return badRequest("NIK harus 16 digit.");
+    if (body.nik !== undefined) {
+      const nikValidation = validateNik(nextNik);
+      if (!nikValidation.valid) return badRequest(nikValidation.error);
     }
 
     const nextProvinsi = body.provinsi !== undefined ? nullableText(body.provinsi) : profile.provinsi;

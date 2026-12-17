@@ -363,7 +363,7 @@ export default function LengkapiProfilPage() {
                   {nikValidation === "valid" ? (
                     <div className="flex items-center gap-2 text-green-700">
                       <CheckCircle2 className="w-4 h-4" />
-                      Valid: Format NIK sesuai standar Indonesia.
+                      Format NIK terbaca dengan benar.
                     </div>
                   ) : nikValidation === "registered" ? (
                     <div className="flex items-center gap-2 text-orange-700">

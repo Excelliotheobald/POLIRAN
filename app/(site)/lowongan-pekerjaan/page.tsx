@@ -333,7 +333,7 @@ export default function LowonganPekerjaanPage() {
 
   const router = useRouter();
   const access = useViewerAccess();
-  const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
+  const { bookmarkedIds, toggleBookmark } = useJobBookmarks(access.role === "JOB_SEEKER");
   const { status: jobsStatus, jobs, retry: retryJobs } = useOpenJobs();
 
   const handleToggleBookmark: typeof toggleBookmark = (job) => {

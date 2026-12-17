@@ -47,7 +47,7 @@ function readUpload(file: File) {
 export default function JobDetailClient({ id }: { id: string }) {
   const router = useRouter();
   const access = useViewerAccess();
-  const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
+  const { bookmarkedIds, toggleBookmark } = useJobBookmarks(access.role === "JOB_SEEKER");
   const [job, setJob] = useState<JobDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);

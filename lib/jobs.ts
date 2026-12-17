@@ -61,7 +61,7 @@ export function getCompanyInitials(company: string): string {
  * back to localStorage for guests, so saved jobs follow the user across
  * devices once they are logged in.
  */
-export function useJobBookmarks() {
+export function useJobBookmarks(syncWithAccount = false) {
   const rawBookmarks = useSyncExternalStore(
     subscribeBookmarks,
     getBookmarksSnapshot,
@@ -82,6 +82,11 @@ export function useJobBookmarks() {
   const [serverIds, setServerIds] = useState<Set<string> | null>(null);
 
   useEffect(() => {
+    if (!syncWithAccount) {
+      setServerIds(null);
+      return;
+    }
+
     const controller = new AbortController();
     const load = (signal?: AbortSignal) => {
       fetch("/api/bookmarks", { cache: "no-store", signal })
@@ -127,7 +132,7 @@ export function useJobBookmarks() {
       controller.abort();
       window.removeEventListener(BOOKMARK_EVENT, onChange);
     };
-  }, []);
+  }, [syncWithAccount]);
 
   const bookmarkedIds = useMemo(
     () => (serverIds ? new Set([...serverIds, ...localIds]) : localIds),

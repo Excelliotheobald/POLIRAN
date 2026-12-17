@@ -51,7 +51,7 @@ export default function PelamarDashboardPage() {
   const [user, setUser] = useState<UserData | null>(null);
   const [loading, setLoading] = useState(true);
   const [applications, setApplications] = useState<MyApplication[] | null>(null);
-  const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
+  const { bookmarkedIds, toggleBookmark } = useJobBookmarks(user?.role === "JOB_SEEKER");
   const { status: savedJobsStatus, jobs: openJobs, retry: retrySavedJobs } = useOpenJobs();
   const router = useRouter();
 

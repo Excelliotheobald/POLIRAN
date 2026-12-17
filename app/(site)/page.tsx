@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,8 +56,6 @@ const SERVICE_CATEGORIES: ServiceCategory[] = [
   },
 ];
 
-const TRENDING_KEYWORDS = ["IT Support", "Admin Staff", "Security", "Barista"];
-
 const FEATURED_PROGRAMS: FeaturedProgram[] = [
   {
     icon: "fa-solid fa-comments",
@@ -94,12 +92,10 @@ function HeroSection({
   query,
   onQueryChange,
   onSearch,
-  onTrendingSelect,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
   onSearch: (event: FormEvent<HTMLFormElement>) => void;
-  onTrendingSelect: (value: string) => void;
 }) {
   return (
     <section
@@ -163,23 +159,6 @@ function HeroSection({
             </button>
           </form>
 
-          {/* Trending Keywords */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-medium text-slate-300 sm:text-sm">
-            <span className="mr-1 flex min-h-10 items-center font-semibold text-amber-400">
-              <i className="fa-solid fa-fire text-amber-500 mr-1.5" /> Trending:
-            </span>
-            {TRENDING_KEYWORDS.map((keyword) => (
-              <Fragment key={keyword}>
-                <a
-                  className="inline-flex min-h-10 items-center rounded-full border border-white/20 px-3 transition-colors hover:border-amber-400/70 hover:text-amber-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-                  href="#lowongan"
-                  onClick={() => onTrendingSelect(keyword)}
-                >
-                  {keyword}
-                </a>
-              </Fragment>
-            ))}
-          </div>
         </div>
       </div>
     </section>
@@ -227,7 +206,7 @@ function QuickAccessBanner() {
 
 function LowonganTerbaruSection({ query, access }: { query: string; access: ViewerAccess }) {
   const router = useRouter();
-  const { bookmarkedIds, toggleBookmark } = useJobBookmarks();
+  const { bookmarkedIds, toggleBookmark } = useJobBookmarks(access.role === "JOB_SEEKER");
   const { status: jobsStatus, jobs } = useOpenJobs();
 
   const handleToggleBookmark: typeof toggleBookmark = (job) => {
@@ -423,10 +402,6 @@ export default function Home() {
     scrollToJobs();
   };
 
-  const handleTrendingSelect = (value: string) => {
-    setQuery(value);
-  };
-
   return (
     <>
       {access.state === "job-seeker-incomplete" && (
@@ -476,7 +451,6 @@ export default function Home() {
           query={query}
           onQueryChange={setQuery}
           onSearch={handleSearch}
-          onTrendingSelect={handleTrendingSelect}
         />
 
         <QuickAccessBanner />

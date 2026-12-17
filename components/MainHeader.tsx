@@ -25,6 +25,7 @@ function MainHeader() {
     displayName?: string | null;
     companyName?: string | null;
     picName?: string | null;
+    photoUrl?: string | null;
   } | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -54,6 +55,7 @@ function MainHeader() {
             displayName: data.user.displayName ?? null,
             companyName: data.user.companyName ?? null,
             picName: data.user.picName ?? null,
+            photoUrl: data.user.jobSeekerProfile?.photoUrl ?? null,
           });
         }
       })
@@ -66,7 +68,12 @@ function MainHeader() {
     }
 
     const photoKey = `poliran-profile-photo-${user.id}`;
+    const serverPhoto = user?.photoUrl ?? null;
     const syncPhoto = () => {
+      if (serverPhoto) {
+        setProfilePhoto(serverPhoto);
+        return;
+      }
       try {
         setProfilePhoto(window.localStorage.getItem(photoKey));
       } catch {
@@ -81,7 +88,7 @@ function MainHeader() {
       window.removeEventListener("storage", syncPhoto);
       window.removeEventListener("profile-photo-updated", syncPhoto);
     };
-  }, [user?.id]);
+  }, [user?.id, user?.photoUrl]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });

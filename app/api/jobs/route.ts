@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     where: mine
       ? { companyId: profile!.id }
       : { status: "PUBLISHED", OR: [{ deadline: null }, { deadline: { gte: new Date() } }] },
-    include: { company: { select: { displayName: true, officialName: true, city: true, province: true, logoImage: true } } },
+    include: { company: { select: { displayName: true, officialName: true, city: true, province: true } } },
     orderBy: { createdAt: "desc" },
   });
   const responseJobs = mine

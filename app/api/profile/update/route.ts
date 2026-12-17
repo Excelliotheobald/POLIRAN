@@ -22,6 +22,7 @@ type UpdateProfileBody = {
   desiredWorkField?: string;
   employmentStatus?: string;
   jobSeekingStatus?: string;
+  photoUrl?: string | null;
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -181,6 +182,21 @@ export async function PATCH(request: Request) {
       }
     }
 
+    let nextPhotoUrl: string | null | undefined;
+    if (body.photoUrl !== undefined) {
+      if (body.photoUrl === null) {
+        nextPhotoUrl = null;
+      } else if (
+        typeof body.photoUrl === "string" &&
+        /^data:image\/(jpeg|png|webp);base64,/i.test(body.photoUrl) &&
+        body.photoUrl.length <= 1_500_000
+      ) {
+        nextPhotoUrl = body.photoUrl;
+      } else {
+        return badRequest("Foto profil harus berupa gambar JPG, PNG, atau WebP dengan ukuran wajar.");
+      }
+    }
+
     const nextEducationLevel =
       body.educationLevel !== undefined ? nullableText(body.educationLevel) : profile.educationLevel;
     const nextEducationMajor =
@@ -213,6 +229,7 @@ export async function PATCH(request: Request) {
     if (body.desiredWorkField !== undefined) profileData.desiredWorkField = nextDesiredWorkField;
     if (body.employmentStatus !== undefined) profileData.employmentStatus = nextEmploymentStatus;
     if (body.jobSeekingStatus !== undefined) profileData.jobSeekingStatus = nextJobSeekingStatus;
+    if (nextPhotoUrl !== undefined) profileData.photoUrl = nextPhotoUrl;
 
     if (Object.keys(userData).length === 0 && Object.keys(profileData).length === 0) {
       return badRequest("Tidak ada perubahan yang perlu disimpan.");

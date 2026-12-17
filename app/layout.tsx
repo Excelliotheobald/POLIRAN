@@ -9,10 +9,44 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
 });
 
+function resolveMetadataBase(): URL {
+  const raw = process.env.APP_URL?.trim() || "http://localhost:3000";
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("http://localhost:3000");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   title: "POLIRAN - Polisi Peduli Pengangguran",
   description:
     "Bersama Polri, wujudkan kesempatan kerja untuk masa depan yang lebih baik.",
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: "/",
+    siteName: "POLIRAN",
+    title: "POLIRAN - Polisi Peduli Pengangguran",
+    description:
+      "Bersama Polri, wujudkan kesempatan kerja untuk masa depan yang lebih baik.",
+    images: [
+      {
+        url: "/polri.png",
+        width: 740,
+        height: 724,
+        alt: "Lambang Polri",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary",
+    title: "POLIRAN - Polisi Peduli Pengangguran",
+    description:
+      "Bersama Polri, wujudkan kesempatan kerja untuk masa depan yang lebih baik.",
+    images: ["/polri.png"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import PoliranStrip from "@/components/PoliranStrip";
 import { INTEREST_OPTIONS } from "@/lib/profile-options";
 import InterestPicker, { InterestChip } from "@/components/InterestPicker";
+import { compressProfilePhoto } from "@/lib/image-compress";
 
 interface PelamarProfile {
   id: string;
@@ -39,6 +40,7 @@ interface PelamarProfile {
   desiredWorkField: string | null;
   employmentStatus: string | null;
   jobSeekingStatus: string | null;
+  photoUrl: string | null;
 }
 
 interface UserData {
@@ -103,6 +105,7 @@ export default function ProfilPelamarPage() {
   const [editData, setEditData] = useState<ProfileEditData>({});
   const [saving, setSaving] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [photoModalOpen, setPhotoModalOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
@@ -128,10 +131,15 @@ export default function ProfilPelamarPage() {
   useEffect(() => {
     if (!user?.id) return;
 
-    const photoKey = `poliran-profile-photo-${user.id}`;
+    const serverPhoto = user.profile?.photoUrl ?? null;
     const syncPhoto = () => {
+      if (serverPhoto) {
+        setProfilePhoto(serverPhoto);
+        return;
+      }
+      // Legacy photos saved only in this browser before server storage existed.
       try {
-        setProfilePhoto(window.localStorage.getItem(photoKey));
+        setProfilePhoto(window.localStorage.getItem(`poliran-profile-photo-${user.id}`));
       } catch {
         setProfilePhoto(null);
       }
@@ -139,49 +147,83 @@ export default function ProfilPelamarPage() {
     const frame = window.requestAnimationFrame(syncPhoto);
 
     return () => window.cancelAnimationFrame(frame);
-  }, [user?.id]);
+  }, [user?.id, user?.profile?.photoUrl]);
 
-  const handlePhotoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
 
-    if (!file) return;
+    if (!file || photoUploading) return;
     if (!file.type.startsWith("image/")) {
       toast.error("Pilih file gambar yang valid.");
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error("Ukuran foto maksimal 2 MB.");
+    if (file.size > 30 * 1024 * 1024) {
+      toast.error("Ukuran foto maksimal 30 MB.");
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string" || !user?.id) return;
-
-      try {
-        window.localStorage.setItem(`poliran-profile-photo-${user.id}`, reader.result);
-        setProfilePhoto(reader.result);
-        window.dispatchEvent(new Event("profile-photo-updated"));
-        toast.success("Foto profil berhasil diperbarui.");
-      } catch {
-        toast.error("Foto belum bisa disimpan. Coba gunakan gambar yang lebih kecil.");
+    setPhotoUploading(true);
+    try {
+      // Oversized photos are downscaled/re-encoded here instead of rejected.
+      const dataUrl = await compressProfilePhoto(file);
+      const res = await fetch("/api/profile/update", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoUrl: dataUrl }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        toast.error(data?.error || "Foto profil gagal disimpan.");
+        return;
       }
-    };
-    reader.readAsDataURL(file);
+      setProfilePhoto(dataUrl);
+      try {
+        if (user?.id) window.localStorage.setItem(`poliran-profile-photo-${user.id}`, dataUrl);
+      } catch {
+        // Cache mirror only; the server copy is authoritative.
+      }
+      window.dispatchEvent(new Event("profile-photo-updated"));
+      toast.success(
+        file.size > 2 * 1024 * 1024
+          ? "Foto profil berhasil diperbarui (otomatis dikompresi)."
+          : "Foto profil berhasil diperbarui.",
+      );
+    } catch {
+      toast.error("Foto belum bisa diproses. Coba gambar lain.");
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
-  const handlePhotoDelete = () => {
-    if (!user?.id) return;
+  const handlePhotoDelete = async () => {
+    if (!user?.id || photoUploading) return;
+    setPhotoUploading(true);
     try {
-      window.localStorage.removeItem(`poliran-profile-photo-${user.id}`);
+      const res = await fetch("/api/profile/update", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ photoUrl: null }),
+      });
+      const data = (await res.json().catch(() => null)) as { error?: string } | null;
+      if (!res.ok) {
+        toast.error(data?.error || "Gagal menghapus foto profil.");
+        return;
+      }
+      try {
+        window.localStorage.removeItem(`poliran-profile-photo-${user.id}`);
+      } catch {
+        // Ignore cache cleanup failures; server state already updated.
+      }
       setProfilePhoto(null);
       window.dispatchEvent(new Event("profile-photo-updated"));
       toast.success("Foto profil berhasil dihapus.");
     } catch {
       toast.error("Gagal menghapus foto profil.");
+    } finally {
+      setPhotoUploading(false);
+      setPhotoModalOpen(false);
     }
-    setPhotoModalOpen(false);
   };
 
   const handleEdit = (field: string, value: string | string[]) => {
@@ -401,6 +443,7 @@ export default function ProfilPelamarPage() {
                       type="file"
                       accept="image/jpeg,image/png,image/webp"
                       onChange={handlePhotoChange}
+                      disabled={photoUploading}
                       className="sr-only"
                       aria-label="Pilih foto profil"
                     />
@@ -652,7 +695,9 @@ export default function ProfilPelamarPage() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-amber-50 text-amber-600 flex-shrink-0">
                   <Camera className="h-5 w-5" aria-hidden="true" />
                 </div>
-                <span className="font-medium">{profilePhoto ? "Ganti Foto" : "Tambah Foto"}</span>
+                <span className="font-medium">
+                  {photoUploading ? "Memproses foto..." : profilePhoto ? "Ganti Foto" : "Tambah Foto"}
+                </span>
               </button>
               {profilePhoto && (
                 <button

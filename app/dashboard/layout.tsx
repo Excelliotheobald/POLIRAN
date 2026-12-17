@@ -3,12 +3,11 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Users, Menu, X, Bookmark, ExternalLink, FileText } from "lucide-react";
+import { LogOut, User, Building2, LayoutDashboard, Briefcase, ArrowLeft, Users, Menu, X, ExternalLink, FileText } from "lucide-react";
 
 const PELAMAR_NAV = [
   { href: "/dashboard/pelamar", label: "Dashboard Saya", icon: LayoutDashboard },
   { href: "/dashboard/pelamar/lamaran", label: "Lamaran Saya", icon: FileText },
-  { href: "/dashboard/pelamar#tersimpan", label: "Tersimpan", icon: Bookmark },
   { href: "/profil", label: "Profil Saya", icon: User },
 ];
 
@@ -23,7 +22,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [user, setUser] = useState<{ id: string; name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null } | null>(null);
+  const [user, setUser] = useState<{ id: string; name: string; role: string; displayName?: string | null; companyName?: string | null; picName?: string | null; photoUrl?: string | null } | null>(null);
   const [profilePhoto, setProfilePhoto] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [newApplicantCount, setNewApplicantCount] = useState(0);
@@ -33,7 +32,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       .then((res) => res.json())
       .then((data) => {
         if (data.user) {
-          setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
+          setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null, photoUrl: data.user.jobSeekerProfile?.photoUrl ?? null });
           const isPelamarPath = pathname.startsWith("/dashboard/pelamar");
           const isPerusahaanPath = pathname.startsWith("/dashboard/perusahaan");
           if (isPelamarPath && data.user.role !== "JOB_SEEKER") {
@@ -65,7 +64,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
         .then((res) => res.json())
         .then((data) => {
           if (data.user) {
-            setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null });
+            setUser({ id: data.user.id, name: data.user.name, role: data.user.role, displayName: data.user.displayName ?? null, companyName: data.user.companyName ?? null, picName: data.user.picName ?? null, photoUrl: data.user.jobSeekerProfile?.photoUrl ?? null });
           }
         })
         .catch(() => {});
@@ -78,7 +77,12 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
     if (!user?.id || user.role !== "JOB_SEEKER") return;
 
     const photoKey = `poliran-profile-photo-${user.id}`;
+    const serverPhoto = user?.photoUrl ?? null;
     const syncPhoto = () => {
+      if (serverPhoto) {
+        setProfilePhoto(serverPhoto);
+        return;
+      }
       try {
         setProfilePhoto(window.localStorage.getItem(photoKey));
       } catch {
@@ -93,7 +97,7 @@ function DashboardLayoutShell({ children }: { children: React.ReactNode }) {
       window.removeEventListener("storage", syncPhoto);
       window.removeEventListener("profile-photo-updated", syncPhoto);
     };
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, user?.photoUrl]);
 
   const handleLogout = async () => {
     const res = await fetch("/api/logout", { method: "POST" });

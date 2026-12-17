@@ -456,8 +456,30 @@ describe("Password recovery helpers & security primitives", () => {
 });
 
 describe("Forgot password & reset password API handlers", () => {
+  let prevEnv: Record<string, string | undefined> = {};
+
   beforeEach(() => {
     resetInMemoryRateLimitsForTest();
+    // Hermetic origin env: these cases assume no configured allowlist, while
+    // the developer's real .env may define APP_URL for local serving.
+    prevEnv = {
+      APP_URL: process.env.APP_URL,
+      NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
+      ALLOWED_APP_ORIGINS: process.env.ALLOWED_APP_ORIGINS,
+    };
+    delete process.env.APP_URL;
+    delete process.env.NEXT_PUBLIC_APP_URL;
+    delete process.env.ALLOWED_APP_ORIGINS;
+  });
+
+  afterEach(() => {
+    for (const [key, value] of Object.entries(prevEnv)) {
+      if (value === undefined) {
+        delete process.env[key];
+      } else {
+        process.env[key] = value;
+      }
+    }
   });
 
   it("returns identical public response for registered and unregistered emails in production", async () => {
